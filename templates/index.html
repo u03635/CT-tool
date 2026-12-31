@@ -2,463 +2,2416 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HVAC 冷卻水塔現場數據查核系統</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <meta name="theme-color" content="#121212">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="/manifest.json">
+    <title>ESG HVAC 現場數據查核系統 v3.0</title>
     <style>
         :root {
-            --bg-color: #121212;
-            --card-bg: #1E1E1E;
-            --text-main: #F5F5F5;
-            --text-muted: #B0B0B0;
-            --border-color: #333333;
-            --accent-primary: #4A90E2;
-            --status-valid: #00FF00;
-            --status-error: #FF5252;
-            --status-warn: #FFD54F;
+            --bg: #121212;
+            --surface: #1E1E1E;
+            --surface-2: #262626;
             --input-bg: #2C2C2C;
-            --modal-bg: rgba(0, 0, 0, 0.78);
-        }
-        body {
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-main);
-            margin: 0;
-            padding: 15px;
-        }
-        .container { max-width: 700px; margin: 0 auto; }
-        .card {
-            background: var(--card-bg);
-            padding: 20px;
-            border-radius: 12px;
-            border: 1px solid var(--border-color);
-            margin-bottom: 20px;
-            position: relative;
+            --border: #333333;
+            --text: #F5F5F5;
+            --text-muted: #B0B0B0;
+            --primary: #4A90E2;
+            --primary-hover: #357ABD;
+            --valid: #00FF00;
+            --valid-bg: rgba(0, 255, 0, 0.08);
+            --error: #FF5252;
+            --error-bg: rgba(255, 82, 82, 0.12);
+            --warn: #FFD54F;
+            --warn-bg: rgba(255, 213, 79, 0.10);
+            --modal-bg: rgba(0, 0, 0, 0.82);
         }
 
-        .header-container {
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 12px 12px 60px;
+            line-height: 1.5;
+        }
+        .container { max-width: 760px; margin: 0 auto; }
+
+        /* 頂部標頭與導覽 */
+        .app-header {
             display: flex;
             align-items: center;
-            justify-content: center;
-            margin-top: 0;
-            margin-bottom: 15px;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+            padding: 12px 16px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
         }
-        h2 { margin: 0; color: #FFFFFF; font-size: 1.45rem; }
-        .icon-btn {
-            background: none;
-            border: 1px solid var(--border-color);
-            border-radius: 50%;
-            width: 34px;
-            height: 34px;
-            font-size: 1rem;
-            cursor: pointer;
-            margin-left: 10px;
-            color: var(--accent-primary);
+        .app-title-wrap h1 {
+            margin: 0;
+            font-size: 1.25rem;
+            color: #FFFFFF;
+            letter-spacing: 0.3px;
+        }
+        .status-pill {
             display: inline-flex;
             align-items: center;
-            justify-content: center;
+            gap: 6px;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-top: 3px;
+        }
+        .dot-online { width: 8px; height: 8px; border-radius: 50%; background: var(--valid); display: inline-block; }
+        .dot-offline { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); display: inline-block; }
+
+        .header-actions { display: flex; gap: 8px; align-items: center; }
+        .icon-btn {
+            background: var(--surface-2);
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .icon-btn:hover { background: var(--primary); color: #FFFFFF; }
+
+        /* 主頁籤 */
+        .tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .tab-btn {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 11px 8px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
             transition: 0.2s;
         }
-        .icon-btn:hover {
-            border-color: var(--accent-primary);
+        .tab-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
             color: #FFFFFF;
-            transform: scale(1.08);
         }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
 
-        h3 {
-            color: var(--accent-primary);
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 6px;
-            font-size: 1.1rem;
+        /* 卡片與區塊 */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 16px;
         }
-        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-        .form-group { margin-bottom: 10px; }
-        label { display: block; margin-bottom: 5px; font-size: 0.9rem; color: var(--text-muted); }
+        .section-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            color: var(--primary);
+            font-size: 1.05rem;
+            font-weight: 700;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+            margin: 0 0 14px;
+        }
+        .section-title.mt { margin-top: 20px; }
 
-        input[type="number"] {
-            width: 100%;
-            padding: 10px;
-            background-color: var(--input-bg);
-            border: 1px solid var(--border-color);
-            color: #FFFFFF;
+        /* 分段切換器 */
+        .segment-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            background: var(--bg);
+            padding: 4px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            margin-bottom: 14px;
+        }
+        .segment-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 8px 10px;
             border-radius: 6px;
-            box-sizing: border-box;
-            font-size: 1rem;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.15s;
         }
-        input[type="number"]:focus {
-            outline: none;
-            border-color: var(--accent-primary);
+        .segment-btn.active {
+            background: var(--primary);
+            color: #FFFFFF;
         }
 
-        button.action-btn {
+        /* 表單排版 */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .form-group { margin-bottom: 6px; }
+        .form-group.full { grid-column: 1 / -1; }
+        label {
+            display: block;
+            font-size: 0.86rem;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+        input[type="number"], input[type="text"], select, textarea {
             width: 100%;
+            padding: 10px 11px;
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            color: var(--text);
+            font-size: 1rem;
+            font-family: inherit;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        .input-with-unit { display: flex; gap: 6px; }
+        .input-with-unit input { flex: 1; min-width: 0; }
+        .input-with-unit select { width: 98px; flex-shrink: 0; padding: 10px 6px; font-size: 0.9rem; }
+
+        .helper-text {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+            min-height: 16px;
+        }
+        /* 異常輸入框高亮 (#15) */
+        .field-error input, .field-error select {
+            border-color: var(--error) !important;
+            box-shadow: 0 0 0 2px rgba(255, 82, 82, 0.25);
+        }
+        .field-warn input, .field-warn select {
+            border-color: var(--warn) !important;
+            box-shadow: 0 0 0 2px rgba(255, 213, 79, 0.22);
+        }
+        .field-hint {
+            font-size: 0.78rem;
+            margin-top: 4px;
+            font-weight: 600;
+            display: none;
+        }
+        .field-error .field-hint { display: block; color: var(--error); }
+        .field-warn .field-hint { display: block; color: var(--warn); }
+
+        /* 操作按鈕 */
+        .btn-row { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+        .btn-primary {
+            flex: 2;
+            min-width: 180px;
             padding: 14px;
-            background-color: var(--accent-primary);
+            background: var(--primary);
             color: #FFFFFF;
             border: none;
             border-radius: 8px;
-            font-size: 1.1rem;
-            font-weight: bold;
+            font-size: 1.05rem;
+            font-weight: 700;
             cursor: pointer;
-            margin-top: 8px;
-            transition: opacity 0.2s;
         }
-        button.action-btn:hover { opacity: 0.9; }
-
-        #result-box { display: none; margin-top: 20px; }
-        .alert-msg {
-            margin-bottom: 10px;
-            padding: 12px;
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-secondary {
+            flex: 1;
+            min-width: 120px;
+            padding: 12px 10px;
+            background: var(--surface-2);
+            color: var(--text);
+            border: 1px solid var(--border);
             border-radius: 8px;
-            background-color: var(--input-bg);
-            border-left: 4px solid var(--border-color);
-            line-height: 1.55;
-            font-weight: 500;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
         }
-        .alert-error { color: var(--status-error); border-left-color: var(--status-error); }
-        .alert-warn { color: var(--status-warn); border-left-color: var(--status-warn); }
-        .alert-valid { color: var(--status-valid); border-left-color: var(--status-valid); }
+        .btn-secondary:hover { border-color: var(--primary); color: #FFFFFF; }
+        .btn-danger-outline {
+            padding: 12px 12px;
+            background: transparent;
+            color: var(--error);
+            border: 1px solid var(--error);
+            border-radius: 8px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-danger-outline:hover { background: var(--error-bg); }
 
-        .metric-row {
+        /* 測試快選列 (#28) */
+        .quick-test-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--surface-2);
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px dashed var(--border);
+            margin-bottom: 14px;
+        }
+        .quick-test-bar span { font-size: 0.85rem; color: var(--text-muted); white-space: nowrap; }
+        .quick-test-bar select { padding: 7px 8px; font-size: 0.88rem; }
+
+        /* 結果總評與三段式診斷卡片 (#12) */
+        .summary-banner {
+            padding: 12px 14px;
+            border-radius: 8px;
+            font-weight: 700;
+            margin-bottom: 14px;
+            border: 1px solid var(--border);
+        }
+        .summary-valid { background: var(--valid-bg); border-color: var(--valid); color: var(--valid); }
+        .summary-warn { background: var(--warn-bg); border-color: var(--warn); color: var(--warn); }
+        .summary-error { background: var(--error-bg); border-color: var(--error); color: var(--error); }
+
+        .diag-card {
+            background: var(--surface-2);
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            border-left: 4px solid var(--border);
+        }
+        .diag-error { border-left-color: var(--error); }
+        .diag-warn { border-left-color: var(--warn); }
+        .diag-valid { border-left-color: var(--valid); }
+        .diag-title { font-weight: 700; font-size: 0.98rem; margin-bottom: 4px; }
+        .diag-error .diag-title { color: var(--error); }
+        .diag-warn .diag-title { color: var(--warn); }
+        .diag-valid .diag-title { color: var(--valid); }
+        .diag-line { font-size: 0.88rem; color: var(--text); margin: 2px 0; }
+        .diag-label { color: var(--text-muted); font-weight: 600; }
+
+        /* 溫度階梯橫條圖 (#39) */
+        .ladder-box {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+            margin: 14px 0;
+        }
+        .ladder-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 9px 0;
-            border-bottom: 1px dashed var(--border-color);
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 12px;
         }
-        .metric-invalid { color: var(--status-error); }
+        .ladder-track-wrap {
+            position: relative;
+            height: 68px;
+            margin: 8px 10px 4px;
+        }
+        .ladder-track {
+            position: absolute;
+            top: 30px;
+            left: 0;
+            right: 0;
+            height: 8px;
+            background: #3A3A3A;
+            border-radius: 4px;
+        }
+        .ladder-seg {
+            position: absolute;
+            top: 30px;
+            height: 8px;
+            border-radius: 4px;
+        }
+        .seg-approach { background: var(--primary); }
+        .seg-range { background: var(--valid); opacity: 0.85; }
+        .seg-error { background: var(--error); }
+        .ladder-pin {
+            position: absolute;
+            transform: translateX(-50%);
+            text-align: center;
+            white-space: nowrap;
+        }
+        .ladder-pin.top { top: 0; }
+        .ladder-pin.bottom { top: 43px; }
+        .pin-tag {
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+        }
+        .pin-dot {
+            position: absolute;
+            top: 28px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            transform: translateX(-50%);
+            border: 2px solid #FFFFFF;
+        }
+        .ladder-legend {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+        .legend-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
 
-        /* 懸浮視窗 (Modal) 樣式 */
+        /* 指標列表 (#11, #13, 保留原始錯誤數值＋無效理由) */
+        .metric-group-title {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+            margin: 14px 0 6px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid var(--border);
+        }
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px dashed var(--border);
+        }
+        .metric-left { flex: 1; }
+        .metric-name { font-size: 0.94rem; font-weight: 600; color: var(--text); }
+        .metric-sub { font-size: 0.77rem; color: var(--text-muted); margin-top: 2px; }
+        .metric-right { text-align: right; flex-shrink: 0; max-width: 55%; }
+        .metric-val { font-size: 1rem; font-weight: 700; color: #FFFFFF; }
+        .metric-val.val-error { color: var(--error); }
+        .metric-val.val-warn { color: var(--warn); }
+        .metric-val.val-valid { color: var(--valid); }
+        .metric-ref { font-size: 0.76rem; color: var(--text-muted); margin-top: 2px; }
+        .badge {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 999px;
+            margin-left: 5px;
+            vertical-align: middle;
+        }
+        .badge-valid { background: var(--valid-bg); color: var(--valid); border: 1px solid var(--valid); }
+        .badge-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn); }
+        .badge-error { background: var(--error-bg); color: var(--error); border: 1px solid var(--error); }
+        .badge-info { background: rgba(74, 144, 226, 0.16); color: var(--primary); border: 1px solid var(--primary); }
+
+        /* 現場備註標籤與一鍵回報 (#30, #31) */
+        .tag-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+        .chip-btn {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        .chip-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .copy-toast {
+            font-size: 0.84rem;
+            color: var(--valid);
+            font-weight: 700;
+            margin-left: 10px;
+            display: none;
+        }
+
+        /* 公式與動態參數 Modal (#43, #44) */
         .modal {
             display: none;
             position: fixed;
             z-index: 1000;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            background-color: var(--modal-bg);
+            inset: 0;
+            background: var(--modal-bg);
             align-items: center;
             justify-content: center;
+            padding: 12px;
         }
+        .modal.open { display: flex; }
         .modal-content {
-            background-color: var(--card-bg);
-            padding: 25px;
-            border: 1px solid var(--border-color);
+            background: var(--surface);
+            border: 1px solid var(--border);
             border-radius: 12px;
-            max-width: 520px;
-            width: 90%;
-            max-height: 85vh;
+            max-width: 660px;
+            width: 100%;
+            max-height: 88vh;
             overflow-y: auto;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+            padding: 20px;
             position: relative;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
         }
         .close-btn {
-            position: absolute;
-            top: 15px;
-            right: 20px;
-            color: var(--text-muted);
-            font-size: 26px;
-            font-weight: bold;
+            position: sticky;
+            top: 0;
+            float: right;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            font-size: 1.2rem;
             cursor: pointer;
         }
-        .close-btn:hover { color: #FFFFFF; }
-        .modal-content h4 {
-            margin-top: 0;
-            color: var(--accent-primary);
-            font-size: 1.25rem;
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 10px;
+        .close-btn:hover { border-color: var(--error); color: var(--error); }
+        .modal-content h3 { margin: 0 0 12px; color: var(--primary); font-size: 1.2rem; }
+        .formula-item {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 10px;
         }
-        .modal-content ul { padding-left: 20px; color: var(--text-main); line-height: 1.65; }
-        .modal-content li { margin-bottom: 14px; }
-        .formula-box {
-            display: inline-flex;
+        .formula-item-title { font-weight: 700; font-size: 0.92rem; color: #FFFFFF; margin-bottom: 5px; }
+        .formula-code {
+            display: flex;
             align-items: center;
             flex-wrap: wrap;
             gap: 6px;
-            background-color: var(--input-bg);
-            padding: 6px 10px;
+            background: var(--bg);
+            padding: 7px 10px;
             border-radius: 6px;
-            color: var(--status-warn);
-            font-family: monospace;
-            font-size: 0.95rem;
-            margin: 4px 0;
+            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+            font-size: 0.85rem;
+            color: var(--warn);
+            margin-bottom: 5px;
         }
-        .inline-param-input {
-            width: 68px !important;
+        .formula-live {
+            font-size: 0.82rem;
+            color: #90CAF9;
+            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+            background: rgba(74, 144, 226, 0.09);
+            padding: 5px 8px;
+            border-radius: 5px;
+            margin-top: 4px;
+            word-break: break-word;
+        }
+        .formula-note { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
+        .inline-num {
+            width: 76px !important;
             padding: 3px 6px !important;
             text-align: center;
             font-family: monospace;
-            font-weight: bold;
+            font-weight: 700;
+            background: var(--input-bg) !important;
+            border: 1px solid var(--primary) !important;
             color: #FFFFFF !important;
-            background-color: #181818 !important;
-            border: 1px solid var(--accent-primary) !important;
-            border-radius: 4px !important;
+            font-size: 0.9rem !important;
         }
-        .reset-btn {
-            background-color: transparent;
-            color: var(--accent-primary);
-            border: 1px solid var(--accent-primary);
+        .mini-reset {
+            background: transparent;
+            border: 1px solid var(--primary);
+            color: var(--primary);
             border-radius: 4px;
-            padding: 2px 8px;
-            font-size: 0.8rem;
+            padding: 2px 7px;
+            font-size: 0.75rem;
             cursor: pointer;
-            margin-left: 6px;
         }
-        .reset-btn:hover {
-            background-color: var(--accent-primary);
-            color: #FFFFFF;
+        .mini-reset:hover { background: var(--primary); color: #FFFFFF; }
+
+        .footer-ver {
+            text-align: center;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-top: 12px;
         }
 
-        @media (max-width: 500px) {
-            .grid-2 { grid-template-columns: 1fr; }
+        @media (max-width: 560px) {
+            .grid-2, .grid-3 { grid-template-columns: 1fr; }
+            .app-header { flex-direction: column; align-items: stretch; }
+            .header-actions { justify-content: flex-end; }
+            .metric-row { flex-direction: column; gap: 4px; }
+            .metric-right { text-align: left; max-width: 100%; }
         }
     </style>
 </head>
 <body>
-
 <div class="container">
-    <div class="card">
-        <div class="header-container">
-            <h2>水塔與水泵現場檢驗工具</h2>
-            <button class="icon-btn" onclick="openModal()" title="查看與修改運算公式參數" aria-label="運算公式與參數設定">ⓘ</button>
-        </div>
 
-        <h3>📝 設備設計值 (Design Criteria)</h3>
-        <div class="grid-2">
-            <div class="form-group">
-                <label for="tower_rt">冷卻水塔設計噸數 (RT)</label>
-                <input type="number" id="tower_rt" step="any" placeholder="例: 100">
-            </div>
-            <div class="form-group">
-                <label for="lpm_per_rt">每噸基準水量 (LPM/RT，可修改)</label>
-                <input type="number" id="lpm_per_rt" step="0.1" min="0.1" value="12" oninput="syncLpmPerRt(this.value, 'main')">
-            </div>
-            <div class="form-group">
-                <label for="motor_np_kw">水泵馬達額定功率 (kW)</label>
-                <input type="number" id="motor_np_kw" step="any" placeholder="例: 7.5">
-            </div>
-            <div class="form-group">
-                <label for="fan_np_kw">風扇馬達額定功率 (kW)</label>
-                <input type="number" id="fan_np_kw" step="any" placeholder="例: 3.7">
+    <!-- 頂部標頭 -->
+    <header class="app-header">
+        <div class="app-title-wrap">
+            <h1>ESG HVAC 現場數據查核系統</h1>
+            <div class="status-pill" id="net-status">
+                <span class="dot-online"></span>
+                <span>離線運算引擎就緒 ｜ v3.0</span>
             </div>
         </div>
+        <div class="header-actions">
+            <button type="button" class="icon-btn" onclick="openFormulaModal()">ⓘ 運算公式與常數</button>
+        </div>
+    </header>
 
-        <h3>🛠 現場量測數據 (Measured Data)</h3>
-        <div class="grid-2">
-            <div class="form-group">
-                <label for="flow_meas">實際水泵流量 (LPM)</label>
-                <input type="number" id="flow_meas" step="any">
+    <!-- 三大模組頁籤 (#50) -->
+    <nav class="tabs">
+        <button type="button" class="tab-btn active" data-tab="tower" onclick="switchTab('tower')">🌊 冷卻水塔</button>
+        <button type="button" class="tab-btn" data-tab="chiller" onclick="switchTab('chiller')">❄️ 冰水主機</button>
+        <button type="button" class="tab-btn" data-tab="settings" onclick="switchTab('settings')">⚙️ 參數與測試</button>
+    </nav>
+
+    <!-- ==================== TAB 1：冷卻水塔檢核 ==================== -->
+    <section id="tab-tower" class="tab-panel active">
+        <div class="card">
+            <!-- 快速帶入測試案例 (#28) -->
+            <div class="quick-test-bar">
+                <span>🧪 快速測試：</span>
+                <select id="ct_preset_select" onchange="applyTowerPreset(this.value)">
+                    <option value="">-- 選擇標準測試組自動帶入 --</option>
+                    <option value="1">第 1 組：標準健康運轉（100 RT）</option>
+                    <option value="2">第 2 組：管路阻塞與泵浦低載（150 RT）</option>
+                    <option value="3">第 3 組：超流與雙馬達過載（200 RT）</option>
+                    <option value="4">第 4 組：感測器失準（出水低於濕球＋水槽溫差）</option>
+                    <option value="5">第 5 組：精準邊界值＋進出水溫度填反</option>
+                    <option value="6">第 6 組：兩台並聯＋主機精確排熱＋水泵揚程實測</option>
+                </select>
             </div>
-            <div class="form-group">
-                <label for="pump_kw_meas">實際水泵耗電 (kW)</label>
-                <input type="number" id="pump_kw_meas" step="any">
+
+            <div class="section-title">
+                <span>📝 設備設計基準 (Design Criteria)</span>
+                <span style="font-size:0.78rem; color:var(--text-muted);" id="ct_active_consts_hint"></span>
             </div>
-            <div class="form-group">
-                <label for="fan_kw_meas">實際風扇耗電 (kW)</label>
-                <input type="number" id="fan_kw_meas" step="any">
+
+            <!-- 雙模式理論水量基準 (#5) -->
+            <label>理論循環水量估算模式</label>
+            <div class="segment-group">
+                <button type="button" class="segment-btn active" id="btn-mode-tower" onclick="setFlowMode('tower_rt')">模式 A：依水塔設計 RT</button>
+                <button type="button" class="segment-btn" id="btn-mode-chiller" onclick="setFlowMode('chiller_heat')">模式 B：依主機額定排熱精算</button>
             </div>
-            <div class="form-group">
-                <label for="t_in">進水管溫度 (°C)</label>
-                <input type="number" id="t_in" step="any">
+
+            <!-- 模式 A 輸入 -->
+            <div id="flow-mode-a" class="grid-2">
+                <div class="form-group" id="fg-tower_rt">
+                    <label for="tower_rt">單台冷卻水塔設計噸數 (CT-RT)</label>
+                    <input type="number" id="tower_rt" inputmode="decimal" step="any" placeholder="例: 100">
+                    <div class="field-hint"></div>
+                </div>
+                <div class="form-group" id="fg-lpm_inline">
+                    <label for="lpm_inline">每噸基準水量 (LPM/RT，可修改)</label>
+                    <input type="number" id="lpm_inline" inputmode="decimal" step="0.1" min="0.1" oninput="updateConfig('lpm_per_rt', this.value, 'main')">
+                    <div class="helper-text" id="lpm_dt_preview"></div>
+                </div>
             </div>
-            <div class="form-group">
-                <label for="t_out">出水管溫度 (°C)</label>
-                <input type="number" id="t_out" step="any">
+
+            <!-- 模式 B 輸入 -->
+            <div id="flow-mode-b" class="grid-2" style="display:none;">
+                <div class="form-group" id="fg-ch_rated_rt">
+                    <label for="ch_rated_rt">單台主機額定能力 (USRT)</label>
+                    <input type="number" id="ch_rated_rt" inputmode="decimal" step="any" placeholder="例: 100">
+                    <div class="field-hint"></div>
+                </div>
+                <div class="form-group" id="fg-ch_rated_kw">
+                    <label for="ch_rated_kw">單台主機額定耗電 (kW)</label>
+                    <input type="number" id="ch_rated_kw" inputmode="decimal" step="any" placeholder="例: 70">
+                    <div class="helper-text">依精確熱平衡 (USRT×3024 + kW×860) ÷ (60×設計ΔT)</div>
+                </div>
             </div>
-            <div class="form-group">
-                <label for="t_basin">儲水槽水溫 (°C)</label>
-                <input type="number" id="t_basin" step="any">
+
+            <!-- 多台並聯設定 (#10) -->
+            <div class="grid-3" style="margin-top:8px;">
+                <div class="form-group">
+                    <label for="tower_count">運轉水塔／主機台數</label>
+                    <input type="number" id="tower_count" inputmode="numeric" min="1" step="1" value="1">
+                </div>
+                <div class="form-group">
+                    <label for="pump_count">運轉水泵台數</label>
+                    <input type="number" id="pump_count" inputmode="numeric" min="1" step="1" value="1">
+                </div>
+                <div class="form-group">
+                    <label for="fan_count">運轉風扇台數</label>
+                    <input type="number" id="fan_count" inputmode="numeric" min="1" step="1" value="1">
+                </div>
             </div>
-            <div class="form-group">
-                <label for="t_wet">外氣濕球溫度 (°C)</label>
-                <input type="number" id="t_wet" step="any">
+
+            <!-- 馬達銘牌含 HP/kW 切換 (#23) -->
+            <div class="grid-2" style="margin-top:8px;">
+                <div class="form-group" id="fg-motor_np_val">
+                    <label for="motor_np_val">單台水泵馬達銘牌功率</label>
+                    <div class="input-with-unit">
+                        <input type="number" id="motor_np_val" inputmode="decimal" step="any" placeholder="例: 7.5" oninput="refreshUnitPreviews()">
+                        <select id="motor_np_unit" onchange="refreshUnitPreviews()">
+                            <option value="kW">kW</option>
+                            <option value="HP">HP</option>
+                        </select>
+                    </div>
+                    <div class="helper-text" id="motor_np_preview"></div>
+                    <div class="field-hint"></div>
+                </div>
+                <div class="form-group" id="fg-fan_np_val">
+                    <label for="fan_np_val">單台風扇馬達銘牌功率</label>
+                    <div class="input-with-unit">
+                        <input type="number" id="fan_np_val" inputmode="decimal" step="any" placeholder="例: 3.7" oninput="refreshUnitPreviews()">
+                        <select id="fan_np_unit" onchange="refreshUnitPreviews()">
+                            <option value="kW">kW</option>
+                            <option value="HP">HP</option>
+                        </select>
+                    </div>
+                    <div class="helper-text" id="fan_np_preview"></div>
+                    <div class="field-hint"></div>
+                </div>
+            </div>
+
+            <!-- 現場量測數據區 -->
+            <div class="section-title mt">
+                <span>🛠 現場量測數據 (Measured Data)</span>
+            </div>
+
+            <!-- 耗電輸入模式（預設：單台實測耗電 × 台數） -->
+            <label>多台並聯時之耗電量測輸入方式</label>
+            <div class="segment-group">
+                <button type="button" class="segment-btn active" id="btn-pwr-single" onclick="setPowerMode('single')">單台實測耗電（系統自動 × 台數）</button>
+                <button type="button" class="segment-btn" id="btn-pwr-total" onclick="setPowerMode('total')">多台總盤實測總耗電</button>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group" id="fg-flow_meas">
+                    <label for="flow_meas">實際冷卻水總流量 (LPM)</label>
+                    <input type="number" id="flow_meas" inputmode="decimal" step="any" placeholder="總管或單台總流量">
+                    <div class="field-hint"></div>
+                </div>
+                <div class="form-group" id="fg-pump_kw_meas">
+                    <label for="pump_kw_meas" id="lbl-pump-kw">單台水泵實測耗電 (kW)</label>
+                    <input type="number" id="pump_kw_meas" inputmode="decimal" step="any" placeholder="例: 5.8">
+                    <div class="field-hint"></div>
+                </div>
+                <div class="form-group" id="fg-fan_kw_meas">
+                    <label for="fan_kw_meas" id="lbl-fan-kw">單台風扇實測耗電 (kW)</label>
+                    <input type="number" id="fan_kw_meas" inputmode="decimal" step="any" placeholder="例: 2.9">
+                    <div class="field-hint"></div>
+                </div>
+                <div class="form-group" id="fg-chiller_meas_kw">
+                    <label for="chiller_meas_kw">實測主機總耗電 kW（選填，反推 USRT 扣減用）</label>
+                    <input type="number" id="chiller_meas_kw" inputmode="decimal" step="any" placeholder="有填即扣減壓縮機熱量">
+                    <div class="helper-text">留空時仍計算 USRT，並明確標註「未扣減壓縮機熱量」</div>
+                </div>
+                <div class="form-group" id="fg-t_in">
+                    <label for="t_in">進水管溫度 (°C)（主機出水→進水塔）</label>
+                    <input type="number" id="t_in" inputmode="decimal" step="any" placeholder="例: 37.0">
+                    <div class="field-hint"></div>
+                </div>
+                <div class="form-group" id="fg-t_out">
+                    <label for="t_out">出水管溫度 (°C)（水塔出水→回主機）</label>
+                    <input type="number" id="t_out" inputmode="decimal" step="any" placeholder="例: 31.6">
+                    <div class="field-hint"></div>
+                </div>
+                <div class="form-group" id="fg-t_basin">
+                    <label for="t_basin">水塔儲水槽水溫 (°C)（選填）</label>
+                    <input type="number" id="t_basin" inputmode="decimal" step="any" placeholder="例: 31.9">
+                    <div class="field-hint"></div>
+                </div>
+                <div class="form-group" id="fg-t_wet">
+                    <label for="t_wet">外氣濕球溫度 (°C)</label>
+                    <input type="number" id="t_wet" inputmode="decimal" step="any" placeholder="例: 28.0">
+                    <div class="field-hint"></div>
+                </div>
+                <div class="form-group full" id="fg-pump_head_val">
+                    <label for="pump_head_val">水泵揚程或進出壓差（選填，估算水泵綜合效率 #8）</label>
+                    <div class="input-with-unit">
+                        <input type="number" id="pump_head_val" inputmode="decimal" step="any" placeholder="例: 22（留空不計算）" oninput="refreshUnitPreviews()">
+                        <select id="pump_head_unit" onchange="refreshUnitPreviews()">
+                            <option value="m">m (揚程)</option>
+                            <option value="kgf/cm2">kgf/cm²</option>
+                            <option value="bar">bar</option>
+                            <option value="kPa">kPa</option>
+                        </select>
+                    </div>
+                    <div class="helper-text" id="head_preview"></div>
+                    <div class="field-hint"></div>
+                </div>
+            </div>
+
+            <!-- 操作按鈕 (#25 雙層清除) -->
+            <div class="btn-row">
+                <button type="button" class="btn-primary" onclick="runTowerValidation(true)">🔍 執行交叉驗證</button>
+                <button type="button" class="btn-secondary" onclick="clearTowerMeasured()">僅清量測值</button>
+                <button type="button" class="btn-danger-outline" onclick="clearTowerAll()">全部重設</button>
             </div>
         </div>
 
-        <button class="action-btn" onclick="submitData()">執行交叉驗證</button>
-    </div>
+        <!-- 冷卻水塔結果卡片 -->
+        <div class="card" id="tower-result-card" style="display:none;">
+            <div class="section-title">
+                <span>📊 冷卻水塔驗證結果與效能指標</span>
+                <button type="button" class="mini-reset" onclick="openFormulaModal()">查看本次算式帶入</button>
+            </div>
 
-    <div class="card" id="result-box">
-        <h3>📊 驗證結果與效能指標</h3>
-        <div id="alerts-container"></div>
-        <div style="margin-top: 15px;" id="metrics-container"></div>
-    </div>
+            <div id="ct-summary-banner" class="summary-banner"></div>
+            <div id="ct-alerts-list"></div>
+
+            <!-- 溫度階梯橫條圖 (#39) -->
+            <div id="ct-ladder-container"></div>
+
+            <!-- 分組指標列表 -->
+            <div id="ct-metrics-list"></div>
+
+            <!-- 現場異常備註與一鍵複製回報 (#30, #31) -->
+            <div class="section-title mt">
+                <span>📋 現場備註與一鍵回報</span>
+            </div>
+            <div class="grid-2" style="margin-bottom:8px;">
+                <div class="form-group">
+                    <label for="ct_site_name">案場／大樓名稱（選填）</label>
+                    <input type="text" id="ct_site_name" placeholder="例: 旗山大樓 CT-1">
+                </div>
+                <div class="form-group">
+                    <label for="ct_inspector">量測人員（選填）</label>
+                    <input type="text" id="ct_inspector" placeholder="例: ESG 現場人員">
+                </div>
+            </div>
+            <div class="tag-chips">
+                <button type="button" class="chip-btn" onclick="appendNote('ct_notes', '填料結垢')">＋ 填料結垢</button>
+                <button type="button" class="chip-btn" onclick="appendNote('ct_notes', '噴頭／散水盤阻塞')">＋ 噴頭阻塞</button>
+                <button type="button" class="chip-btn" onclick="appendNote('ct_notes', '風扇皮帶鬆弛或異音')">＋ 皮帶異音</button>
+                <button type="button" class="chip-btn" onclick="appendNote('ct_notes', '管線受日照直射')">＋ 日照直射</button>
+                <button type="button" class="chip-btn" onclick="appendNote('ct_notes', '變頻降載運轉中')">＋ 變頻運轉</button>
+                <button type="button" class="chip-btn" onclick="appendNote('ct_notes', '補水浮球閥異常')">＋ 補水閥異常</button>
+            </div>
+            <textarea id="ct_notes" rows="2" placeholder="可點選上方快選標籤，或直接輸入現場觀察紀錄..."></textarea>
+            <div class="btn-row" style="align-items:center;">
+                <button type="button" class="btn-primary" onclick="copyTowerReport()">📋 一鍵複製純文字現場回報</button>
+                <span id="ct-copy-toast" class="copy-toast">✅ 已複製至剪貼簿！</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== TAB 2：冰水主機檢核 (#50) ==================== -->
+    <section id="tab-chiller" class="tab-panel">
+        <div class="card">
+            <div class="quick-test-bar">
+                <span>🧪 快速測試：</span>
+                <select id="ch_preset_select" onchange="applyChillerPreset(this.value)">
+                    <option value="">-- 選擇主機測試案例自動帶入 --</option>
+                    <option value="1">案例 1：冰水側正常量測（200 USRT 主機）</option>
+                    <option value="2">案例 2：冷卻水側精確驗證（扣減壓縮機熱量）</option>
+                    <option value="3">案例 3：冰水流量偏差過大＋主機過載異常</option>
+                </select>
+            </div>
+
+            <div class="section-title">
+                <span>❄️ 冰水主機銘牌與量測側設定</span>
+            </div>
+
+            <label>本次水側量測位置</label>
+            <div class="segment-group">
+                <button type="button" class="segment-btn active" id="btn-ch-chilled" onclick="setChillerSide('chilled')">冰水側（進高出低，如 12°C → 7°C）</button>
+                <button type="button" class="segment-btn" id="btn-ch-cooling" onclick="setChillerSide('cooling')">冷卻水側（進低出高，如 32°C → 37°C）</button>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group" id="fg-ch_np_rt">
+                    <label for="ch_np_rt">主機額定冷凍能力 (USRT)</label>
+                    <input type="number" id="ch_np_rt" inputmode="decimal" step="any" placeholder="例: 200">
+                    <div class="field-hint"></div>
+                </div>
+                <div class="form-group" id="fg-ch_np_kw">
+                    <label for="ch_np_kw">主機額定耗電功率</label>
+                    <div class="input-with-unit">
+                        <input type="number" id="ch_np_kw" inputmode="decimal" step="any" placeholder="例: 140" oninput="refreshUnitPreviews()">
+                        <select id="ch_np_unit" onchange="refreshUnitPreviews()">
+                            <option value="kW">kW</option>
+                            <option value="HP">HP</option>
+                        </select>
+                    </div>
+                    <div class="helper-text" id="ch_np_preview"></div>
+                    <div class="field-hint"></div>
+                </div>
+            </div>
+
+            <div class="section-title mt">
+                <span>🛠 主機現場量測數據</span>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group" id="fg-ch_flow">
+                    <label for="ch_flow" id="lbl-ch-flow">實測冰水流量 (LPM)</label>
+                    <input type="number" id="ch_flow" inputmode="decimal" step="any" placeholder="例: 2020">
+                    <div class="field-hint"></div>
+                </div>
+                <div class="form-group" id="fg-ch_meas_kw">
+                    <label for="ch_meas_kw">實測主機耗電 (kW)</label>
+                    <input type="number" id="ch_meas_kw" inputmode="decimal" step="any" placeholder="例: 112">
+                    <div class="field-hint"></div>
+                </div>
+                <div class="form-group" id="fg-ch_t_in">
+                    <label for="ch_t_in" id="lbl-ch-tin">冰水進水溫度 (°C)</label>
+                    <input type="number" id="ch_t_in" inputmode="decimal" step="any" placeholder="例: 11.8">
+                    <div class="field-hint"></div>
+                </div>
+                <div class="form-group" id="fg-ch_t_out">
+                    <label for="ch_t_out" id="lbl-ch-tout">冰水出水溫度 (°C)</label>
+                    <input type="number" id="ch_t_out" inputmode="decimal" step="any" placeholder="例: 7.2">
+                    <div class="field-hint"></div>
+                </div>
+            </div>
+
+            <div class="btn-row">
+                <button type="button" class="btn-primary" onclick="runChillerValidation(true)">🔍 執行主機驗證</button>
+                <button type="button" class="btn-secondary" onclick="clearChillerMeasured()">僅清量測值</button>
+                <button type="button" class="btn-danger-outline" onclick="clearChillerAll()">全部重設</button>
+            </div>
+        </div>
+
+        <!-- 冰水主機結果卡片 -->
+        <div class="card" id="chiller-result-card" style="display:none;">
+            <div class="section-title">
+                <span>📊 冰水主機驗證結果與能效指標</span>
+                <button type="button" class="mini-reset" onclick="openFormulaModal()">查看本次算式帶入</button>
+            </div>
+            <div id="ch-summary-banner" class="summary-banner"></div>
+            <div id="ch-alerts-list"></div>
+            <div id="ch-metrics-list"></div>
+
+            <div class="section-title mt">
+                <span>📋 主機現場備註與一鍵回報</span>
+            </div>
+            <textarea id="ch_notes" rows="2" placeholder="輸入冰水主機現場備註（例如負載率、壓縮機運轉段數、水質狀態）..."></textarea>
+            <div class="btn-row" style="align-items:center;">
+                <button type="button" class="btn-primary" onclick="copyChillerReport()">📋 一鍵複製主機現場回報</button>
+                <span id="ch-copy-toast" class="copy-toast">✅ 已複製至剪貼簿！</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== TAB 3：可調參數與判定門檻 (#44) ==================== -->
+    <section id="tab-settings" class="tab-panel">
+        <div class="card">
+            <div class="section-title">
+                <span>⚙️ 熱力學基準常數（即時同步至所有計算與公式視窗）</span>
+                <button type="button" class="mini-reset" onclick="resetAllConfigs()">全部恢復預設</button>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label for="cfg_lpm_per_rt">冷卻水塔每噸基準水量 (LPM/RT)</label>
+                    <input type="number" id="cfg_lpm_per_rt" inputmode="decimal" step="0.1" min="0.1" oninput="updateConfig('lpm_per_rt', this.value, 'settings')">
+                    <div class="helper-text" id="cfg_lpm_note">預設 12.0 LPM/RT</div>
+                </div>
+                <div class="form-group">
+                    <label for="cfg_ct_kcal_per_rt">水塔排熱標準 (kcal/h = 1 CT-RT)</label>
+                    <input type="number" id="cfg_ct_kcal_per_rt" inputmode="decimal" step="10" min="100" oninput="updateConfig('ct_kcal_per_rt', this.value, 'settings')">
+                    <div class="helper-text">預設 3900 kcal/h（相當於 15,476 Btu/h）</div>
+                </div>
+                <div class="form-group">
+                    <label for="cfg_hp_to_kw">馬力換算係數 (1 HP = ? kW)</label>
+                    <input type="number" id="cfg_hp_to_kw" inputmode="decimal" step="0.0005" min="0.1" oninput="updateConfig('hp_to_kw', this.value, 'settings')">
+                    <div class="helper-text">英制預設 0.746；公制馬力 PS 可改為 0.7355</div>
+                </div>
+                <div class="form-group">
+                    <label for="cfg_design_dt">標準設計溫差 ΔT (°C)（主機＆模式 B 精算用）</label>
+                    <input type="number" id="cfg_design_dt" inputmode="decimal" step="0.1" min="0.5" oninput="updateConfig('design_dt', this.value, 'settings')">
+                    <div class="helper-text">預設 5.0 °C（如 12→7°C 或 37→32°C）</div>
+                </div>
+            </div>
+
+            <div class="section-title mt">
+                <span>🎯 異常判定門檻自訂</span>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label for="cfg_ct_flow_tol">水塔流量容許誤差 (±%)</label>
+                    <input type="number" id="cfg_ct_flow_tol" inputmode="decimal" step="1" min="1" oninput="updateConfig('ct_flow_tol', this.value, 'settings')">
+                    <div class="helper-text">預設 ±20%（合理區間 80% ~ 120%）</div>
+                </div>
+                <div class="form-group">
+                    <label for="cfg_basin_diff_limit">儲水槽與出水管溫差警示門檻 (°C)</label>
+                    <input type="number" id="cfg_basin_diff_limit" inputmode="decimal" step="0.1" min="0.1" oninput="updateConfig('basin_diff_limit', this.value, 'settings')">
+                    <div class="helper-text">預設 1.0 °C</div>
+                </div>
+                <div class="form-group">
+                    <label for="cfg_pump_low_load">水泵極低載警告門檻 (%)</label>
+                    <input type="number" id="cfg_pump_low_load" inputmode="decimal" step="1" min="1" max="90" oninput="updateConfig('pump_low_load', this.value, 'settings')">
+                    <div class="helper-text">預設 30%</div>
+                </div>
+                <div class="form-group">
+                    <label for="cfg_chiller_flow_tol">冰水主機流量容許誤差 (±%)</label>
+                    <input type="number" id="cfg_chiller_flow_tol" inputmode="decimal" step="1" min="1" oninput="updateConfig('chiller_flow_tol', this.value, 'settings')">
+                    <div class="helper-text">預設 ±10%（合理區間 90% ~ 110%）</div>
+                </div>
+                <div class="form-group">
+                    <label for="cfg_chiller_max_power">冰水主機實測耗電上限 (%)</label>
+                    <input type="number" id="cfg_chiller_max_power" inputmode="decimal" step="1" min="100" oninput="updateConfig('chiller_max_power', this.value, 'settings')">
+                    <div class="helper-text">預設 110%（超過即判定異常）</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="footer-ver">ESG HVAC Validation Tool v3.0 ｜ Offline-First PWA ｜ WCAG Dark Mode</div>
 </div>
 
-<!-- 公式懸浮視窗 (Modal)：含可編輯每噸基準水量 -->
-<div id="formulaModal" class="modal">
+<!-- ==================== 全套運算公式與動態參數 Modal (#43) ==================== -->
+<div id="formulaModal" class="modal" role="dialog" aria-modal="true">
     <div class="modal-content">
-        <span class="close-btn" onclick="closeModal()">&times;</span>
-        <h4>📐 運算公式與參數設定</h4>
-        <ul>
-            <li>
-                <strong>標準循環水量（可直接修改基準係數）：</strong><br>
-                <div class="formula-box">
-                    <span>估算流量 = 水塔 RT ×</span>
-                    <input type="number" id="modal_lpm_per_rt" class="inline-param-input" step="0.1" min="0.1" value="12" oninput="syncLpmPerRt(this.value, 'modal')">
-                    <span>(LPM)</span>
-                    <button type="button" class="reset-btn" onclick="resetLpmPerRt()">重設 12</button>
-                </div><br>
-                <small style="color: var(--text-muted);">
-                    *基於排熱噸 3900 kcal/h 換算，目前係數對應之設計溫差約為 <strong id="modal_delta_t" style="color: var(--text-main);">5.42</strong>°C。修改後自動與主畫面同步。
-                </small>
-            </li>
-            <li>
-                <strong>冷卻溫差 (Range)：</strong><br>
-                <div class="formula-box">冷卻溫差 = 進水管溫度 - 出水管溫度</div><br>
-                <small style="color: var(--text-muted);">*正常散熱運轉時，進水管溫度必大於出水管溫度。</small>
-            </li>
-            <li>
-                <strong>趨近溫度 (Approach)：</strong><br>
-                <div class="formula-box">趨近溫度 = 出水管溫度 - 外氣濕球溫度</div><br>
-                <small style="color: var(--text-muted);">*數值越小散熱越佳，受限於蒸發冷卻極限必定大於 0。</small>
-            </li>
-            <li>
-                <strong>近似效率 (Effectiveness)：</strong><br>
-                <div class="formula-box">效率(%) = (進水溫 - 出水溫) / (進水溫 - 濕球溫) × 100</div><br>
-                <small style="color: var(--text-muted);">*實際降溫幅度對比理論極限降溫幅度的比值。</small>
-            </li>
-            <li>
-                <strong>設備負載率 (Load Ratio)：</strong><br>
-                <div class="formula-box">負載率(%) = (實際耗電 kW / 銘牌 kW) × 100</div><br>
-                <small style="color: var(--text-muted);">*超出 100% 代表過載運轉；水泵低於 30% 為極低載警告。</small>
-            </li>
-        </ul>
+        <button type="button" class="close-btn" onclick="closeFormulaModal()" aria-label="關閉">&times;</button>
+        <h3>📐 全系統運算公式與即時數值驗算</h3>
+
+        <!-- 可直接修改的核心常數 -->
+        <div class="formula-item" style="border-color: var(--primary);">
+            <div class="formula-item-title">🔧 可直接修改的核心換算常數（與主畫面及設定頁即時連動）</div>
+            <div class="formula-code">
+                <span>1 CT-RT 基準水量 =</span>
+                <input type="number" id="modal_lpm_per_rt" class="inline-num" step="0.1" min="0.1" oninput="updateConfig('lpm_per_rt', this.value, 'modal')">
+                <span>LPM/RT</span>
+                <button type="button" class="mini-reset" onclick="updateConfig('lpm_per_rt', 12, 'reset')">重設 12</button>
+            </div>
+            <div class="formula-code">
+                <span>1 CT-RT 排熱標準 =</span>
+                <input type="number" id="modal_ct_kcal_per_rt" class="inline-num" step="10" min="100" oninput="updateConfig('ct_kcal_per_rt', this.value, 'modal')">
+                <span>kcal/h</span>
+                <button type="button" class="mini-reset" onclick="updateConfig('ct_kcal_per_rt', 3900, 'reset')">重設 3900</button>
+            </div>
+            <div class="formula-code">
+                <span>馬力換算 1 HP =</span>
+                <input type="number" id="modal_hp_to_kw" class="inline-num" step="0.0005" min="0.1" oninput="updateConfig('hp_to_kw', this.value, 'modal')">
+                <span>kW</span>
+                <button type="button" class="mini-reset" onclick="updateConfig('hp_to_kw', 0.746, 'reset')">重設 0.746</button>
+            </div>
+            <div class="formula-code">
+                <span>標準設計溫差 ΔT =</span>
+                <input type="number" id="modal_design_dt" class="inline-num" step="0.1" min="0.5" oninput="updateConfig('design_dt', this.value, 'modal')">
+                <span>°C</span>
+                <button type="button" class="mini-reset" onclick="updateConfig('design_dt', 5.0, 'reset')">重設 5.0</button>
+            </div>
+            <div class="formula-note" id="modal_derived_dt_note"></div>
+        </div>
+
+        <!-- 固定物理常數 -->
+        <div class="formula-item">
+            <div class="formula-item-title">🧊 基礎熱力學與物理常數</div>
+            <div class="formula-code">1 USRT = 3024 kcal/h = 3.516 kW ｜ 1 kW = 860 kcal/h ｜ 水比熱 Cp = 1 kcal/(kg·°C) ｜ 密度 = 1 kg/L ｜ g = 9.81 m/s²</div>
+            <div class="formula-note">壓差轉揚程：1 kgf/cm² = 10.0 m ｜ 1 bar = 10.1972 m ｜ 1 kPa = 0.10197 m</div>
+        </div>
+
+        <!-- 動態渲染全部公式＋即時帶入數值 -->
+        <div id="modal-formulas-body"></div>
     </div>
 </div>
 
 <script>
-    const STORAGE_KEY = 'cooling_tower_lpm_per_rt';
-    const modal = document.getElementById('formulaModal');
-    const mainLpmInput = document.getElementById('lpm_per_rt');
-    const modalLpmInput = document.getElementById('modal_lpm_per_rt');
-    const modalDeltaTSpan = document.getElementById('modal_delta_t');
+// ==================== 1. 全域常數與預設設定 ====================
+const CONST = {
+    KCAL_PER_USRT: 3024.0,
+    KW_PER_USRT: 3.516,
+    KCAL_PER_KW: 860.0,
+    GRAVITY: 9.81
+};
 
-    // 載入已記憶之 LPM/RT 設定
-    window.addEventListener('DOMContentLoaded', () => {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved && parseFloat(saved) > 0) {
-            mainLpmInput.value = saved;
-            modalLpmInput.value = saved;
-        }
-        updateDeltaTDisplay(parseFloat(mainLpmInput.value));
+const DEFAULT_CONFIG = {
+    lpm_per_rt: 12.0,
+    ct_kcal_per_rt: 3900.0,
+    hp_to_kw: 0.746,
+    design_dt: 5.0,
+    ct_flow_tol: 20.0,
+    basin_diff_limit: 1.0,
+    pump_low_load: 30.0,
+    chiller_flow_tol: 10.0,
+    chiller_max_power: 110.0
+};
+
+const KEYS = {
+    CONFIG: 'esg_hvac_v3_config',
+    TOWER_DRAFT: 'esg_hvac_v3_tower_draft',
+    CHILLER_DRAFT: 'esg_hvac_v3_chiller_draft'
+};
+
+let config = { ...DEFAULT_CONFIG };
+let flowMode = 'tower_rt';
+let powerMode = 'single';
+let chillerSide = 'chilled';
+let lastTowerResult = null;
+let lastChillerResult = null;
+
+// ==================== 2. 工具函式 ====================
+function numVal(id) {
+    const el = document.getElementById(id);
+    if (!el || String(el.value).trim() === '') return null;
+    const n = parseFloat(el.value);
+    return Number.isNaN(n) ? null : n;
+}
+
+function intVal(id, fallback = 1) {
+    const n = numVal(id);
+    return (n !== null && n >= 1) ? Math.round(n) : fallback;
+}
+
+function strVal(id) {
+    const el = document.getElementById(id);
+    return el ? el.value.trim() : '';
+}
+
+function toKw(val, unit) {
+    if (val === null) return null;
+    return unit === 'HP' ? val * config.hp_to_kw : val;
+}
+
+function headToMeters(val, unit) {
+    if (val === null) return null;
+    const map = { 'm': 1.0, 'kgf/cm2': 10.0, 'bar': 10.1972, 'kPa': 0.101972 };
+    return val * (map[unit] || 1.0);
+}
+
+function fmt(n, digits = 2) {
+    return (n === null || n === undefined || Number.isNaN(n)) ? '--' : Number(n).toFixed(digits);
+}
+
+function setFieldState(groupId, level, msg) {
+    const fg = document.getElementById(groupId);
+    if (!fg) return;
+    fg.classList.remove('field-error', 'field-warn');
+    const hint = fg.querySelector('.field-hint');
+    if (level === 'error') fg.classList.add('field-error');
+    else if (level === 'warn') fg.classList.add('field-warn');
+    if (hint) hint.textContent = msg || '';
+}
+
+function clearAllFieldStates(ids) {
+    ids.forEach(id => setFieldState(id, null, ''));
+}
+
+// ==================== 3. 頁籤、模式與設定同步 ====================
+function switchTab(tabName) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${tabName}`));
+}
+
+function setFlowMode(mode) {
+    flowMode = mode;
+    document.getElementById('btn-mode-tower').classList.toggle('active', mode === 'tower_rt');
+    document.getElementById('btn-mode-chiller').classList.toggle('active', mode === 'chiller_heat');
+    document.getElementById('flow-mode-a').style.display = mode === 'tower_rt' ? 'grid' : 'none';
+    document.getElementById('flow-mode-b').style.display = mode === 'chiller_heat' ? 'grid' : 'none';
+    saveTowerDraft();
+    if (lastTowerResult) runTowerValidation(false);
+}
+
+function setPowerMode(mode) {
+    powerMode = mode;
+    document.getElementById('btn-pwr-single').classList.toggle('active', mode === 'single');
+    document.getElementById('btn-pwr-total').classList.toggle('active', mode === 'total');
+    document.getElementById('lbl-pump-kw').textContent = mode === 'single' ? '單台水泵實測耗電 (kW)' : '多台水泵總盤實測耗電 (kW)';
+    document.getElementById('lbl-fan-kw').textContent = mode === 'single' ? '單台風扇實測耗電 (kW)' : '多台風扇總盤實測耗電 (kW)';
+    saveTowerDraft();
+    if (lastTowerResult) runTowerValidation(false);
+}
+
+function setChillerSide(side) {
+    chillerSide = side;
+    document.getElementById('btn-ch-chilled').classList.toggle('active', side === 'chilled');
+    document.getElementById('btn-ch-cooling').classList.toggle('active', side === 'cooling');
+    const isChilled = side === 'chilled';
+    document.getElementById('lbl-ch-flow').textContent = isChilled ? '實測冰水流量 (LPM)' : '實測冷卻水流量 (LPM)';
+    document.getElementById('lbl-ch-tin').textContent = isChilled ? '冰水進水溫度 (°C)（回水，較高）' : '冷卻水進水溫度 (°C)（入主機，較低）';
+    document.getElementById('lbl-ch-tout').textContent = isChilled ? '冰水出水溫度 (°C)（送水，較低）' : '冷卻水出水溫度 (°C)（出主機，較高）';
+    saveChillerDraft();
+    if (lastChillerResult) runChillerValidation(false);
+}
+
+function syncConfigUI(skipSource) {
+    const map = [
+        ['lpm_per_rt', 'cfg_lpm_per_rt', 'settings'],
+        ['lpm_per_rt', 'lpm_inline', 'main'],
+        ['lpm_per_rt', 'modal_lpm_per_rt', 'modal'],
+        ['ct_kcal_per_rt', 'cfg_ct_kcal_per_rt', 'settings'],
+        ['ct_kcal_per_rt', 'modal_ct_kcal_per_rt', 'modal'],
+        ['hp_to_kw', 'cfg_hp_to_kw', 'settings'],
+        ['hp_to_kw', 'modal_hp_to_kw', 'modal'],
+        ['design_dt', 'cfg_design_dt', 'settings'],
+        ['design_dt', 'modal_design_dt', 'modal'],
+        ['ct_flow_tol', 'cfg_ct_flow_tol', 'settings'],
+        ['basin_diff_limit', 'cfg_basin_diff_limit', 'settings'],
+        ['pump_low_load', 'cfg_pump_low_load', 'settings'],
+        ['chiller_flow_tol', 'cfg_chiller_flow_tol', 'settings'],
+        ['chiller_max_power', 'cfg_chiller_max_power', 'settings']
+    ];
+    map.forEach(([key, elId, src]) => {
+        if (src === skipSource) return;
+        const el = document.getElementById(elId);
+        if (el) el.value = config[key];
     });
 
-    function updateDeltaTDisplay(lpm) {
-        if (!isNaN(lpm) && lpm > 0) {
-            // Q = 3900 kcal/h, m = lpm * 60 kg/h => ΔT = 3900 / (lpm * 60)
-            const deltaT = 3900 / (lpm * 60);
-            modalDeltaTSpan.textContent = deltaT.toFixed(2);
-        } else {
-            modalDeltaTSpan.textContent = '--';
-        }
+    const impliedDt = config.ct_kcal_per_rt / (config.lpm_per_rt * 60.0);
+    const dtTxt = `對應排熱 ${config.ct_kcal_per_rt} kcal/h 之設計溫差 ≈ ${impliedDt.toFixed(2)} °C`;
+    const p1 = document.getElementById('lpm_dt_preview');
+    const p2 = document.getElementById('cfg_lpm_note');
+    const p3 = document.getElementById('modal_derived_dt_note');
+    const p4 = document.getElementById('ct_active_consts_hint');
+    if (p1) p1.textContent = dtTxt;
+    if (p2) p2.textContent = dtTxt;
+    if (p3) p3.textContent = `目前設定：1 CT-RT = ${config.ct_kcal_per_rt} kcal/h、基準水量 ${config.lpm_per_rt} LPM/RT（對應 ΔT ≈ ${impliedDt.toFixed(2)}°C）、1 HP = ${config.hp_to_kw} kW`;
+    if (p4) p4.textContent = `排熱 ${config.ct_kcal_per_rt} kcal/h ｜ 1 HP = ${config.hp_to_kw} kW`;
+    refreshUnitPreviews();
+}
+
+function updateConfig(key, rawVal, source) {
+    const val = parseFloat(rawVal);
+    if (!Number.isNaN(val) && val > 0) {
+        config[key] = val;
+        localStorage.setItem(KEYS.CONFIG, JSON.stringify(config));
+        syncConfigUI(source === 'reset' ? null : source);
+        if (lastTowerResult) runTowerValidation(false);
+        if (lastChillerResult) runChillerValidation(false);
+        if (document.getElementById('formulaModal').classList.contains('open')) renderFormulaModalBody();
     }
+}
 
-    function syncLpmPerRt(rawVal, source) {
-        if (source === 'main') {
-            modalLpmInput.value = rawVal;
-        } else {
-            mainLpmInput.value = rawVal;
-        }
-        const numVal = parseFloat(rawVal);
-        updateDeltaTDisplay(numVal);
+function resetAllConfigs() {
+    config = { ...DEFAULT_CONFIG };
+    localStorage.setItem(KEYS.CONFIG, JSON.stringify(config));
+    syncConfigUI(null);
+    if (lastTowerResult) runTowerValidation(false);
+    if (lastChillerResult) runChillerValidation(false);
+}
 
-        if (!isNaN(numVal) && numVal > 0) {
-            localStorage.setItem(STORAGE_KEY, rawVal);
-            // 若畫面已顯示驗證結果，即時重新計算
-            const resultBox = document.getElementById('result-box');
-            if (resultBox.style.display === 'block') {
-                submitData();
-            }
-        }
-    }
+function refreshUnitPreviews() {
+    const mVal = numVal('motor_np_val'), mUnit = strVal('motor_np_unit');
+    document.getElementById('motor_np_preview').textContent =
+        (mVal !== null && mUnit === 'HP') ? `= ${(mVal * config.hp_to_kw).toFixed(2)} kW（係數 ${config.hp_to_kw}）` : '';
 
-    function resetLpmPerRt() {
-        syncLpmPerRt('12', 'modal');
-        modalLpmInput.value = '12';
-    }
+    const fVal = numVal('fan_np_val'), fUnit = strVal('fan_np_unit');
+    document.getElementById('fan_np_preview').textContent =
+        (fVal !== null && fUnit === 'HP') ? `= ${(fVal * config.hp_to_kw).toFixed(2)} kW（係數 ${config.hp_to_kw}）` : '';
 
-    function openModal() {
-        modalLpmInput.value = mainLpmInput.value;
-        updateDeltaTDisplay(parseFloat(mainLpmInput.value));
-        modal.style.display = 'flex';
-    }
+    const hVal = numVal('pump_head_val'), hUnit = strVal('pump_head_unit');
+    document.getElementById('head_preview').textContent =
+        (hVal !== null && hUnit !== 'm') ? `換算水柱揚程 ≈ ${headToMeters(hVal, hUnit).toFixed(2)} m` : '';
 
-    function closeModal() {
-        modal.style.display = 'none';
-    }
+    const cVal = numVal('ch_np_kw'), cUnit = strVal('ch_np_unit');
+    document.getElementById('ch_np_preview').textContent =
+        (cVal !== null && cUnit === 'HP') ? `= ${(cVal * config.hp_to_kw).toFixed(2)} kW（係數 ${config.hp_to_kw}）` : '';
+}
 
-    window.onclick = function(event) {
-        if (event.target === modal) {
-            closeModal();
-        }
+// ==================== 4. 冷卻水塔核心驗證引擎 ====================
+function runTowerValidation(scrollToResult) {
+    saveTowerDraft();
+    const fieldIds = [
+        'fg-tower_rt', 'fg-ch_rated_rt', 'fg-ch_rated_kw', 'fg-motor_np_val', 'fg-fan_np_val',
+        'fg-flow_meas', 'fg-pump_kw_meas', 'fg-fan_kw_meas', 'fg-t_in', 'fg-t_out', 'fg-t_basin', 'fg-t_wet', 'fg-pump_head_val'
+    ];
+    clearAllFieldStates(fieldIds);
+
+    const d = {
+        flow_mode: flowMode,
+        power_mode: powerMode,
+        tower_count: intVal('tower_count', 1),
+        pump_count: intVal('pump_count', 1),
+        fan_count: intVal('fan_count', 1),
+        tower_rt: numVal('tower_rt'),
+        ch_rated_rt: numVal('ch_rated_rt'),
+        ch_rated_kw: numVal('ch_rated_kw'),
+        motor_np_val: numVal('motor_np_val'),
+        motor_np_unit: strVal('motor_np_unit') || 'kW',
+        fan_np_val: numVal('fan_np_val'),
+        fan_np_unit: strVal('fan_np_unit') || 'kW',
+        flow_meas: numVal('flow_meas'),
+        pump_kw_raw: numVal('pump_kw_meas'),
+        fan_kw_raw: numVal('fan_kw_meas'),
+        chiller_meas_kw: numVal('chiller_meas_kw'),
+        pump_head_val: numVal('pump_head_val'),
+        pump_head_unit: strVal('pump_head_unit') || 'm',
+        t_in: numVal('t_in'),
+        t_out: numVal('t_out'),
+        t_basin: numVal('t_basin'),
+        t_wet: numVal('t_wet')
     };
 
-    async function submitData() {
-        const payload = {
-            tower_rt: document.getElementById('tower_rt').value,
-            lpm_per_rt: document.getElementById('lpm_per_rt').value,
-            motor_np_kw: document.getElementById('motor_np_kw').value,
-            fan_np_kw: document.getElementById('fan_np_kw').value,
-            flow_meas: document.getElementById('flow_meas').value,
-            pump_kw_meas: document.getElementById('pump_kw_meas').value,
-            fan_kw_meas: document.getElementById('fan_kw_meas').value,
-            t_in: document.getElementById('t_in').value,
-            t_out: document.getElementById('t_out').value,
-            t_basin: document.getElementById('t_basin').value,
-            t_wet: document.getElementById('t_wet').value
-        };
+    const singleMotorKw = toKw(d.motor_np_val, d.motor_np_unit);
+    const singleFanKw = toKw(d.fan_np_val, d.fan_np_unit);
+    const totalRatedPumpKw = singleMotorKw !== null ? singleMotorKw * d.pump_count : null;
+    const totalRatedFanKw = singleFanKw !== null ? singleFanKw * d.fan_count : null;
+    const totalPumpKw = d.pump_kw_raw !== null ? (d.power_mode === 'single' ? d.pump_kw_raw * d.pump_count : d.pump_kw_raw) : null;
+    const totalFanKw = d.fan_kw_raw !== null ? (d.power_mode === 'single' ? d.fan_kw_raw * d.fan_count : d.fan_kw_raw) : null;
+    const headM = headToMeters(d.pump_head_val, d.pump_head_unit);
 
-        const response = await fetch('/validate', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
+    const alerts = [];
+    const metrics = { temp: [], heat: [], flow: [], power: [] };
+
+    // --- 溫度防呆 ---
+    const tempOrderValid = !(d.t_in !== null && d.t_out !== null && d.t_in <= d.t_out);
+    const wetBulbValid = !(d.t_out !== null && d.t_wet !== null && d.t_out < d.t_wet);
+
+    if (!tempOrderValid) {
+        alerts.push({
+            level: 'error',
+            title: '進出水溫度反轉（進水溫低於或等於出水溫）',
+            compare: `進水管 ${fmt(d.t_in, 1)}°C ≤ 出水管 ${fmt(d.t_out, 1)}°C`,
+            action: '優先確認進出水管溫度測點是否抄寫或量測對調，並檢查水塔風扇與散熱系統是否運轉。'
         });
+        setFieldState('fg-t_in', 'error', '進水溫須大於出水溫');
+        setFieldState('fg-t_out', 'error', '出水溫須小於進水溫');
+    }
 
-        const resData = await response.json();
-
-        const resultBox = document.getElementById('result-box');
-        const alertsContainer = document.getElementById('alerts-container');
-        const metricsContainer = document.getElementById('metrics-container');
-
-        resultBox.style.display = 'block';
-        alertsContainer.innerHTML = '';
-        metricsContainer.innerHTML = '';
-
-        // 渲染警告訊息（套用高對比 WCAG 狀態色）
-        resData.alerts.forEach(msg => {
-            const div = document.createElement('div');
-            div.className = 'alert-msg';
-            if (msg.includes('❌')) div.classList.add('alert-error');
-            else if (msg.includes('⚠')) div.classList.add('alert-warn');
-            else if (msg.includes('✅')) div.classList.add('alert-valid');
-            div.innerText = msg;
-            alertsContainer.appendChild(div);
+    if (!wetBulbValid) {
+        alerts.push({
+            level: 'error',
+            title: '違反蒸發冷卻熱力學極限',
+            compare: `出水管 ${fmt(d.t_out, 1)}°C < 外氣濕球 ${fmt(d.t_wet, 1)}°C（低於極限 ${fmt(d.t_wet - d.t_out, 2)}°C）`,
+            action: '將濕球測點移至水塔入風口避開上方濕熱排風，並核對出水管溫度計校正誤差。'
         });
+        setFieldState('fg-t_out', 'error', '不可低於濕球溫度');
+        setFieldState('fg-t_wet', 'error', '檢查濕球測點與儀器校正');
+    }
 
-        // 固定順序渲染：溫度與效能 → 水量檢核 → 耗電負載
-        const orderedMetrics = [
-            ['cooling_range', '實際冷卻溫差 (Range)'],
-            ['approach', '水塔趨近溫度 (Approach)'],
-            ['effectiveness', '水塔近似效率 (Effectiveness)'],
-            ['estimated_flow', `依 RT 推算之標準流量 (${resData.lpm_per_rt} LPM/RT)`],
-            ['flow_ratio', '實測流量與推算標準比值'],
-            ['motor_load', '水泵馬達負載率'],
-            ['fan_load', '風扇馬達負載率']
-        ];
-
-        orderedMetrics.forEach(([key, label]) => {
-            if (Object.prototype.hasOwnProperty.call(resData.metrics, key)) {
-                const val = resData.metrics[key];
-                const row = document.createElement('div');
-                row.className = 'metric-row';
-                const valClass = String(val).includes('無效') ? 'metric-invalid' : '';
-                row.innerHTML = `<span>${label}</span> <strong class="${valClass}">${val}</strong>`;
-                metricsContainer.appendChild(row);
+    if (d.t_basin !== null && d.t_out !== null) {
+        const diff = d.t_out - d.t_basin;
+        const absDiff = Math.abs(diff);
+        if (absDiff > config.basin_diff_limit) {
+            let action = '';
+            if (!tempOrderValid) {
+                action = '因進出水溫度已反轉，請優先確認出水管讀值是否誤抄自進水管。';
+            } else if (diff > config.basin_diff_limit) {
+                action = '冷卻水離開儲水槽後不會自然升溫，請確認出水管是否誤測至進水管、受日照外部熱源干擾，或探棒未校正。';
+            } else {
+                action = '請檢查出水管端是否混入低溫補給水、槽內水流混合不均（散熱死角／短迴路），或出水管感測器讀值偏低。';
             }
+            alerts.push({
+                level: 'warn',
+                title: '儲水槽與出水管溫差過大',
+                compare: `儲水槽 ${fmt(d.t_basin, 1)}°C vs. 出水管 ${fmt(d.t_out, 1)}°C（差異 ${fmt(absDiff, 1)}°C > 門檻 ${fmt(config.basin_diff_limit, 1)}°C）`,
+                action
+            });
+            setFieldState('fg-t_basin', 'warn', `與出水管差 ${fmt(absDiff, 1)}°C`);
+        }
+    }
+
+    // --- 溫度與效能指標（保留錯誤原值＋無效理由） ---
+    const coolingRange = (d.t_in !== null && d.t_out !== null) ? (d.t_in - d.t_out) : null;
+    if (coolingRange !== null) {
+        if (!tempOrderValid) {
+            metrics.temp.push({
+                name: '實際降溫幅度（進出水溫差 Range）',
+                sub: '冷卻水經過水塔散熱後實際下降的溫度',
+                valHtml: `${fmt(coolingRange, 2)} °C ｜ 無效（進出水溫度反轉）`,
+                valClass: 'val-error',
+                ref: `標準設計約 ${fmt(config.design_dt, 1)}°C`
+            });
+        } else if (!wetBulbValid) {
+            metrics.temp.push({
+                name: '實際降溫幅度（進出水溫差 Range）',
+                sub: '冷卻水經過水塔散熱後實際下降的溫度',
+                valHtml: `${fmt(coolingRange, 2)} °C ｜ 待覆核（出水溫低於濕球溫）`,
+                valClass: 'val-warn',
+                ref: `標準設計約 ${fmt(config.design_dt, 1)}°C`
+            });
+        } else {
+            metrics.temp.push({
+                name: '實際降溫幅度（進出水溫差 Range）',
+                sub: '冷卻水經過水塔散熱後實際下降的溫度',
+                valHtml: `${fmt(coolingRange, 2)} °C`,
+                valClass: '',
+                ref: `標準設計約 ${fmt(config.design_dt, 1)}°C`
+            });
+        }
+    }
+
+    const approach = (d.t_out !== null && d.t_wet !== null) ? (d.t_out - d.t_wet) : null;
+    if (approach !== null) {
+        if (!wetBulbValid || !tempOrderValid) {
+            const reason = !wetBulbValid ? '無效（出水溫低於濕球溫）' : '無效（溫度邏輯異常）';
+            metrics.temp.push({
+                name: '水塔趨近溫度（Approach）',
+                sub: '出水溫距離外氣散熱極限的差距，數值越小散熱越佳',
+                valHtml: `${fmt(approach, 2)} °C ｜ ${reason}`,
+                valClass: 'val-error',
+                ref: '優良 ≤4°C ｜ 正常 4~5°C ｜ 偏高 >5°C'
+            });
+        } else {
+            let badge = '<span class="badge badge-valid">優良</span>';
+            let vc = 'val-valid';
+            if (approach > 5.0) {
+                badge = '<span class="badge badge-warn">偏高（建議檢查填料／風量）</span>';
+                vc = 'val-warn';
+            } else if (approach > 4.0) {
+                badge = '<span class="badge badge-info">正常</span>';
+                vc = '';
+            }
+            metrics.temp.push({
+                name: '水塔趨近溫度（Approach）',
+                sub: '出水溫距離外氣散熱極限的差距，數值越小散熱越佳',
+                valHtml: `${fmt(approach, 2)} °C ${badge}`,
+                valClass: vc,
+                ref: '優良 ≤4°C ｜ 正常 4~5°C ｜ 偏高 >5°C'
+            });
+        }
+    }
+
+    const maxRange = (d.t_in !== null && d.t_wet !== null) ? (d.t_in - d.t_wet) : null;
+    let effectiveness = null;
+    if (d.t_in !== null && d.t_out !== null && d.t_wet !== null) {
+        if (Math.abs(maxRange) < 1e-9) {
+            metrics.temp.push({
+                name: '水塔近似效率（Effectiveness）',
+                sub: '實際降溫幅度佔理論極限降溫幅度的百分比',
+                valHtml: '無法除零 ｜ 無效（進水溫等於濕球溫）',
+                valClass: 'val-error',
+                ref: '優良 ≥70% ｜ 正常 55~70% ｜ 偏低 <55%'
+            });
+        } else {
+            effectiveness = (coolingRange / maxRange) * 100.0;
+            if (!tempOrderValid || !wetBulbValid) {
+                const reason = !tempOrderValid ? '無效（進出水溫度反轉）' : '無效（出水溫低於濕球溫）';
+                metrics.temp.push({
+                    name: '水塔近似效率（Effectiveness）',
+                    sub: '實際降溫幅度佔理論極限降溫幅度的百分比',
+                    valHtml: `${fmt(effectiveness, 1)} % ｜ ${reason}`,
+                    valClass: 'val-error',
+                    ref: '優良 ≥70% ｜ 正常 55~70% ｜ 偏低 <55%'
+                });
+            } else {
+                let badge = '<span class="badge badge-valid">優良</span>';
+                let vc = 'val-valid';
+                if (effectiveness < 55.0) {
+                    badge = '<span class="badge badge-warn">偏低（散熱效能不佳）</span>';
+                    vc = 'val-warn';
+                } else if (effectiveness < 70.0) {
+                    badge = '<span class="badge badge-info">正常</span>';
+                    vc = '';
+                }
+                metrics.temp.push({
+                    name: '水塔近似效率（Effectiveness）',
+                    sub: '實際降溫幅度佔理論極限降溫幅度的百分比',
+                    valHtml: `${fmt(effectiveness, 1)} % ${badge}`,
+                    valClass: vc,
+                    ref: '優良 ≥70% ｜ 正常 55~70% ｜ 偏低 <55%'
+                });
+            }
+        }
+    }
+
+    // --- 基準水量與流量檢核 (#5, #10) ---
+    let estFlow = null;
+    let totalDesignKcalHr = null;
+    let flowBasisLabel = '';
+    if (d.flow_mode === 'tower_rt' && d.tower_rt !== null && d.tower_rt > 0) {
+        estFlow = d.tower_rt * d.tower_count * config.lpm_per_rt;
+        totalDesignKcalHr = d.tower_rt * d.tower_count * config.ct_kcal_per_rt;
+        flowBasisLabel = `${d.tower_rt} RT × ${d.tower_count}台 × ${config.lpm_per_rt} LPM/RT`;
+    } else if (d.flow_mode === 'chiller_heat' && d.ch_rated_rt !== null && d.ch_rated_rt > 0 && d.ch_rated_kw !== null && d.ch_rated_kw >= 0) {
+        totalDesignKcalHr = ((d.ch_rated_rt * CONST.KCAL_PER_USRT) + (d.ch_rated_kw * CONST.KCAL_PER_KW)) * d.tower_count;
+        estFlow = totalDesignKcalHr / (60.0 * config.design_dt);
+        flowBasisLabel = `主機精確排熱 × ${d.tower_count}台（設計 ΔT ${config.design_dt}°C）`;
+    }
+
+    let flowRatio = null;
+    if (estFlow !== null) {
+        metrics.flow.push({
+            name: '推算標準總循環水量',
+            sub: `依據：${flowBasisLabel}`,
+            valHtml: `${fmt(estFlow, 1)} LPM`,
+            valClass: '',
+            ref: `容許範圍 ${fmt(estFlow * (1 - config.ct_flow_tol / 100), 0)} ~ ${fmt(estFlow * (1 + config.ct_flow_tol / 100), 0)} LPM`
+        });
+
+        if (d.flow_meas !== null) {
+            if (d.flow_meas <= 0) {
+                alerts.push({
+                    level: 'error',
+                    title: '水泵流量數值異常',
+                    compare: `實測流量 ${fmt(d.flow_meas, 1)} LPM ≤ 0`,
+                    action: '確認流量計輸入數值須大於 0，並確認水泵處於運轉狀態。'
+                });
+                setFieldState('fg-flow_meas', 'error', '流量須大於 0');
+            } else {
+                flowRatio = (d.flow_meas / estFlow) * 100.0;
+                const lowLim = 100 - config.ct_flow_tol;
+                const highLim = 100 + config.ct_flow_tol;
+                let vc = 'val-valid';
+                let badge = '<span class="badge badge-valid">合理</span>';
+                if (flowRatio > highLim) {
+                    vc = 'val-warn';
+                    badge = '<span class="badge badge-warn">偏高</span>';
+                    alerts.push({
+                        level: 'warn',
+                        title: '實際循環水量偏高（超流）',
+                        compare: `實測 ${fmt(d.flow_meas, 1)} LPM vs. 標準 ${fmt(estFlow, 1)} LPM（比值 ${fmt(flowRatio, 1)}% > ${highLim}%）`,
+                        action: '水流過速將縮短在散熱片停留時間導致熱交換不完全，並留意水泵超載或孔蝕風險。'
+                    });
+                    setFieldState('fg-flow_meas', 'warn', `超出基準 ${fmt(flowRatio - 100, 1)}%`);
+                } else if (flowRatio < lowLim) {
+                    vc = 'val-warn';
+                    badge = '<span class="badge badge-warn">不足</span>';
+                    alerts.push({
+                        level: 'warn',
+                        title: '實際循環水量不足（低流）',
+                        compare: `實測 ${fmt(d.flow_meas, 1)} LPM vs. 標準 ${fmt(estFlow, 1)} LPM（比值 ${fmt(flowRatio, 1)}% < ${lowLim}%）`,
+                        action: '水流過慢易造成散熱片佈水不均與結垢，檢查 Y 型濾網阻塞、閥門開度與水泵運轉台數。'
+                    });
+                    setFieldState('fg-flow_meas', 'warn', `低於基準 ${fmt(100 - flowRatio, 1)}%`);
+                }
+                metrics.flow.push({
+                    name: '實測流量與標準水量比值',
+                    sub: '實測總流量佔推算標準總流量的百分比',
+                    valHtml: `${fmt(flowRatio, 1)} % ${badge}`,
+                    valClass: vc,
+                    ref: `合理區間 ${lowLim}% ~ ${highLim}%`
+                });
+            }
+        }
+    }
+
+    // --- 實測排熱能力、CT-RT、反推主機 USRT (#4) ---
+    let qKcalHr = null, qKw = null, measCtRt = null, measUsrt = null, usrtDeducted = false, heatLoadRatio = null;
+    if (d.flow_meas !== null && d.flow_meas > 0 && coolingRange !== null) {
+        qKcalHr = d.flow_meas * coolingRange * 60.0;
+        qKw = qKcalHr / CONST.KCAL_PER_KW;
+        measCtRt = qKcalHr / config.ct_kcal_per_rt;
+
+        const invalidTag = !tempOrderValid ? ' ｜ 無效（進出水溫度反轉）' : (!wetBulbValid ? ' ｜ 待覆核（出水溫低於濕球溫）' : '');
+        const invalidCls = !tempOrderValid ? 'val-error' : (!wetBulbValid ? 'val-warn' : '');
+
+        metrics.heat.push({
+            name: '水塔實際排熱量',
+            sub: '依實測總流量 × 進出水溫差計算之即時散熱熱功率',
+            valHtml: `${fmt(qKw, 2)} kW（${fmt(qKcalHr, 0)} kcal/h）${invalidTag}`,
+            valClass: invalidCls,
+            ref: 'Q = 流量(LPM) × ΔT × 60 ÷ 860'
+        });
+
+        metrics.heat.push({
+            name: '實測水塔排熱噸（CT-RT）',
+            sub: `依自訂標準 1 CT-RT = ${config.ct_kcal_per_rt} kcal/h 換算`,
+            valHtml: `${fmt(measCtRt, 2)} CT-RT${invalidTag}`,
+            valClass: invalidCls,
+            ref: '排熱標準可於設定／公式視窗修改'
+        });
+
+        if (d.chiller_meas_kw !== null && d.chiller_meas_kw > 0) {
+            usrtDeducted = true;
+            measUsrt = (qKcalHr / CONST.KCAL_PER_USRT) - (d.chiller_meas_kw / CONST.KW_PER_USRT);
+            metrics.heat.push({
+                name: '反推冰水主機冷凍噸（USRT）<span class="badge badge-valid">已扣減壓縮機耗電熱量</span>',
+                sub: `計算邏輯：(實測排熱 ÷ 3024) − (實測主機總耗電 ${fmt(d.chiller_meas_kw, 2)} kW ÷ 3.516)`,
+                valHtml: `${fmt(measUsrt, 2)} USRT${invalidTag}`,
+                valClass: invalidCls,
+                ref: '1 USRT = 3024 kcal/h = 3.516 kW'
+            });
+        } else {
+            usrtDeducted = false;
+            measUsrt = qKcalHr / CONST.KCAL_PER_USRT;
+            metrics.heat.push({
+                name: '反推冰水主機冷凍噸（USRT）<span class="badge badge-warn">未扣減壓縮機耗電熱量</span>',
+                sub: '計算邏輯：實測排熱 ÷ 3024（未填實測主機耗電，包含壓縮機發熱量，數值高於實際冰水冷凍噸）',
+                valHtml: `${fmt(measUsrt, 2)} USRT${invalidTag}`,
+                valClass: invalidCls,
+                ref: '填入「實測主機總耗電」即可自動扣減'
+            });
+        }
+
+        if (totalDesignKcalHr && totalDesignKcalHr > 0) {
+            heatLoadRatio = (qKcalHr / totalDesignKcalHr) * 100.0;
+            metrics.heat.push({
+                name: '水塔實際散熱負載率',
+                sub: '實測總排熱量對比總設計排熱能力之百分比',
+                valHtml: `${fmt(heatLoadRatio, 1)} %${invalidTag}`,
+                valClass: invalidCls,
+                ref: `總設計排熱 ${fmt(totalDesignKcalHr / CONST.KCAL_PER_KW, 1)} kW`
+            });
+        }
+    }
+
+    // --- 馬達負載率、kW/RT 與水泵水力效率 (#7, #8, #10, #23) ---
+    let motorLoad = null, fanLoad = null;
+    if (totalRatedPumpKw !== null && totalRatedPumpKw > 0 && totalPumpKw !== null) {
+        if (totalPumpKw < 0) {
+            alerts.push({ level: 'error', title: '水泵耗電數值異常', compare: `實測耗電 ${fmt(totalPumpKw, 2)} kW < 0`, action: '確認耗電欄位須輸入非負數值。' });
+            setFieldState('fg-pump_kw_meas', 'error', '不可為負值');
+        } else {
+            motorLoad = (totalPumpKw / totalRatedPumpKw) * 100.0;
+            let vc = 'val-valid', badge = '<span class="badge badge-valid">正常</span>';
+            if (motorLoad > 100.0) {
+                vc = 'val-error'; badge = '<span class="badge badge-error">過載</span>';
+                alerts.push({
+                    level: 'error',
+                    title: '水泵馬達過載（負載率 > 100%）',
+                    compare: `總實測 ${fmt(totalPumpKw, 2)} kW > 總銘牌 ${fmt(totalRatedPumpKw, 2)} kW（負載率 ${fmt(motorLoad, 1)}%）`,
+                    action: '立即確認馬達銘牌單位（HP/kW）、運轉台數與電流勾表設定，並檢查是否超流或軸承卡滯。'
+                });
+                setFieldState('fg-pump_kw_meas', 'error', `過載 ${fmt(motorLoad, 1)}%`);
+            } else if (motorLoad < config.pump_low_load) {
+                vc = 'val-warn'; badge = '<span class="badge badge-warn">極低載</span>';
+                alerts.push({
+                    level: 'warn',
+                    title: `水泵負載率極低（< ${config.pump_low_load}%）`,
+                    compare: `總實測 ${fmt(totalPumpKw, 2)} kW vs. 總銘牌 ${fmt(totalRatedPumpKw, 2)} kW（負載率 ${fmt(motorLoad, 1)}%）`,
+                    action: '確認是否為變頻降載運轉、出口閥門過度關閉、泵浦吸空或選型過大。'
+                });
+                setFieldState('fg-pump_kw_meas', 'warn', `低於 ${config.pump_low_load}%`);
+            }
+            const pSub = d.power_mode === 'single' && d.pump_count > 1
+                ? `單台 ${fmt(d.pump_kw_raw, 2)} kW × ${d.pump_count}台 = 總實測 ${fmt(totalPumpKw, 2)} kW`
+                : `總實測 ${fmt(totalPumpKw, 2)} kW ÷ 總銘牌 ${fmt(totalRatedPumpKw, 2)} kW`;
+            metrics.power.push({
+                name: '冷卻水泵馬達負載率',
+                sub: pSub,
+                valHtml: `${fmt(motorLoad, 1)} % ${badge}`,
+                valClass: vc,
+                ref: `建議 ${config.pump_low_load}% ~ 100%`
+            });
+        }
+    }
+
+    if (totalRatedFanKw !== null && totalRatedFanKw > 0 && totalFanKw !== null) {
+        if (totalFanKw < 0) {
+            alerts.push({ level: 'error', title: '風扇耗電數值異常', compare: `實測耗電 ${fmt(totalFanKw, 2)} kW < 0`, action: '確認耗電欄位須輸入非負數值。' });
+            setFieldState('fg-fan_kw_meas', 'error', '不可為負值');
+        } else {
+            fanLoad = (totalFanKw / totalRatedFanKw) * 100.0;
+            let vc = 'val-valid', badge = '<span class="badge badge-valid">正常</span>';
+            if (fanLoad > 100.0) {
+                vc = 'val-error'; badge = '<span class="badge badge-error">過載</span>';
+                alerts.push({
+                    level: 'error',
+                    title: '水塔風扇馬達過載（負載率 > 100%）',
+                    compare: `總實測 ${fmt(totalFanKw, 2)} kW > 總銘牌 ${fmt(totalRatedFanKw, 2)} kW（負載率 ${fmt(fanLoad, 1)}%）`,
+                    action: '檢查風扇皮帶張力、減速機軸承阻力、葉片角度設定，並核對銘牌單位與運轉台數。'
+                });
+                setFieldState('fg-fan_kw_meas', 'error', `過載 ${fmt(fanLoad, 1)}%`);
+            }
+            const fSub = d.power_mode === 'single' && d.fan_count > 1
+                ? `單台 ${fmt(d.fan_kw_raw, 2)} kW × ${d.fan_count}台 = 總實測 ${fmt(totalFanKw, 2)} kW`
+                : `總實測 ${fmt(totalFanKw, 2)} kW ÷ 總銘牌 ${fmt(totalRatedFanKw, 2)} kW`;
+            metrics.power.push({
+                name: '水塔風扇馬達負載率',
+                sub: fSub,
+                valHtml: `${fmt(fanLoad, 1)} % ${badge}`,
+                valClass: vc,
+                ref: '上限 ≤ 100%'
+            });
+        }
+    }
+
+    // 耗能績效 kW/RT (#7)
+    let pumpKwPerRt = null, fanKwPerRt = null, totalKwPerRt = null;
+    if (measCtRt !== null && (totalPumpKw !== null || totalFanKw !== null)) {
+        const canCalcRt = tempOrderValid && measCtRt > 0;
+        if (totalPumpKw !== null) {
+            pumpKwPerRt = canCalcRt ? (totalPumpKw / measCtRt) : null;
+            metrics.power.push({
+                name: '冷卻水泵耗能指標（kW/RT）',
+                sub: '每排除 1 實測 CT-RT 所消耗之水泵電力',
+                valHtml: canCalcRt ? `${fmt(pumpKwPerRt, 3)} kW/RT` : '無法計算 ｜ 無效（實測排熱噸 ≤ 0）',
+                valClass: canCalcRt ? '' : 'val-error',
+                ref: '參考基準約 0.05 ~ 0.10 kW/RT'
+            });
+        }
+        if (totalFanKw !== null) {
+            fanKwPerRt = canCalcRt ? (totalFanKw / measCtRt) : null;
+            metrics.power.push({
+                name: '水塔風扇耗能指標（kW/RT）',
+                sub: '每排除 1 實測 CT-RT 所消耗之風扇電力',
+                valHtml: canCalcRt ? `${fmt(fanKwPerRt, 3)} kW/RT` : '無法計算 ｜ 無效（實測排熱噸 ≤ 0）',
+                valClass: canCalcRt ? '' : 'val-error',
+                ref: '參考基準約 0.02 ~ 0.05 kW/RT'
+            });
+        }
+        if (totalPumpKw !== null && totalFanKw !== null) {
+            totalKwPerRt = canCalcRt ? ((totalPumpKw + totalFanKw) / measCtRt) : null;
+            metrics.power.push({
+                name: '散熱側總耗能指標（水泵＋風扇 kW/RT）',
+                sub: '冷卻水系統整體耗電績效',
+                valHtml: canCalcRt ? `${fmt(totalKwPerRt, 3)} kW/RT` : '無法計算 ｜ 無效（實測排熱噸 ≤ 0）',
+                valClass: canCalcRt ? '' : 'val-error',
+                ref: '參考基準約 0.07 ~ 0.15 kW/RT'
+            });
+        }
+    }
+
+    // 水泵綜合水力效率 (#8)
+    let pwKw = null, pumpEff = null;
+    if (headM !== null && headM > 0 && d.flow_meas !== null && d.flow_meas > 0 && totalPumpKw !== null && totalPumpKw > 0) {
+        pwKw = (d.flow_meas * headM * CONST.GRAVITY) / 60000.0;
+        pumpEff = (pwKw / totalPumpKw) * 100.0;
+        let vc = 'val-valid', badge = '<span class="badge badge-valid">正常</span>';
+        if (pumpEff > 90.0) {
+            vc = 'val-error'; badge = '<span class="badge badge-error">讀值異常偏高</span>';
+            alerts.push({
+                level: 'warn',
+                title: '水泵綜合效率高於物理常態（> 90%）',
+                compare: `推算效率 ${fmt(pumpEff, 1)}%（水功率 ${fmt(pwKw, 2)} kW ÷ 實測耗電 ${fmt(totalPumpKw, 2)} kW）`,
+                action: '確認揚程／壓差單位、總管流量或並聯水泵實測耗電（單台 vs 總盤）設定是否正確。'
+            });
+            setFieldState('fg-pump_head_val', 'warn', '請複核揚程與流量單位');
+        } else if (pumpEff < 40.0) {
+            vc = 'val-warn'; badge = '<span class="badge badge-warn">偏低（建議檢修）</span>';
+            alerts.push({
+                level: 'warn',
+                title: '水泵綜合水力效率偏低（< 40%）',
+                compare: `推算效率 ${fmt(pumpEff, 1)}%（水功率 ${fmt(pwKw, 2)} kW ÷ 實測耗電 ${fmt(totalPumpKw, 2)} kW）`,
+                action: '存在出口閥節流損耗、葉輪磨損或運轉點遠離最佳效率點（BEP）。'
+            });
+        }
+        metrics.power.push({
+            name: '水泵綜合水力效率（Wire-to-Water）',
+            sub: `有效水功率 ${fmt(pwKw, 2)} kW（揚程 ${fmt(headM, 2)} m）÷ 水泵總耗電 ${fmt(totalPumpKw, 2)} kW`,
+            valHtml: `${fmt(pumpEff, 1)} % ${badge}`,
+            valClass: vc,
+            ref: '一般正常運轉區間 50% ~ 75%'
         });
     }
+
+    lastTowerResult = {
+        d, singleMotorKw, singleFanKw, totalRatedPumpKw, totalRatedFanKw, totalPumpKw, totalFanKw, headM,
+        coolingRange, approach, maxRange, effectiveness, estFlow, totalDesignKcalHr, flowRatio,
+        qKcalHr, qKw, measCtRt, measUsrt, usrtDeducted, heatLoadRatio,
+        motorLoad, fanLoad, pumpKwPerRt, fanKwPerRt, totalKwPerRt, pwKw, pumpEff,
+        tempOrderValid, wetBulbValid, alerts, metrics
+    };
+
+    renderTowerResult(lastTowerResult);
+    if (scrollToResult) {
+        document.getElementById('tower-result-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+}
+
+function renderTowerResult(r) {
+    document.getElementById('tower-result-card').style.display = 'block';
+
+    const errCount = r.alerts.filter(a => a.level === 'error').length;
+    const warnCount = r.alerts.filter(a => a.level === 'warn').length;
+    const banner = document.getElementById('ct-summary-banner');
+    banner.className = 'summary-banner';
+    if (errCount > 0) {
+        banner.classList.add('summary-error');
+        banner.textContent = `❌ 檢核未通過：發現 ${errCount} 項必修正錯誤` + (warnCount > 0 ? `、${warnCount} 項警告，請依下方指引現場複測。` : '，請先修正錯誤測點再採信數據。');
+    } else if (warnCount > 0) {
+        banner.classList.add('summary-warn');
+        banner.textContent = `⚠️ 檢核含警告：發現 ${warnCount} 項異常趨勢，建議依下方項目現場排查確認。`;
+    } else {
+        banner.classList.add('summary-valid');
+        banner.textContent = '✅ 檢核通過：所有輸入量測數據均符合設備設計與熱力學物理合理性。';
+    }
+
+    const alertsEl = document.getElementById('ct-alerts-list');
+    alertsEl.innerHTML = '';
+    if (r.alerts.length === 0) {
+        alertsEl.innerHTML = `
+            <div class="diag-card diag-valid">
+                <div class="diag-title">✅ 數據健康無異常</div>
+                <div class="diag-line"><span class="diag-label">判定結果：</span>溫度邏輯、水流基準與馬達負載均落於合理範圍，可直接納入能效紀錄。</div>
+            </div>`;
+    } else {
+        r.alerts.forEach(a => {
+            const icon = a.level === 'error' ? '❌' : '⚠️';
+            alertsEl.innerHTML += `
+                <div class="diag-card diag-${a.level}">
+                    <div class="diag-title">${icon} ${a.title}</div>
+                    <div class="diag-line"><span class="diag-label">數據對照：</span>${a.compare}</div>
+                    <div class="diag-line"><span class="diag-label">現場排查：</span>${a.action}</div>
+                </div>`;
+        });
+    }
+
+    renderTempLadder(r);
+
+    const mEl = document.getElementById('ct-metrics-list');
+    mEl.innerHTML = '';
+    const groups = [
+        ['🌡️ 溫度與散熱效能', r.metrics.temp],
+        ['🔥 實測排熱能力與主機 USRT 反推', r.metrics.heat],
+        ['💧 循環水量檢核', r.metrics.flow],
+        ['⚡ 電力負載、kW/RT 與水泵效率', r.metrics.power]
+    ];
+    groups.forEach(([title, list]) => {
+        if (!list.length) return;
+        mEl.innerHTML += `<div class="metric-group-title">${title}</div>`;
+        list.forEach(item => {
+            mEl.innerHTML += `
+                <div class="metric-row">
+                    <div class="metric-left">
+                        <div class="metric-name">${item.name}</div>
+                        <div class="metric-sub">${item.sub}</div>
+                    </div>
+                    <div class="metric-right">
+                        <div class="metric-val ${item.valClass}">${item.valHtml}</div>
+                        <div class="metric-ref">${item.ref}</div>
+                    </div>
+                </div>`;
+        });
+    });
+}
+
+function renderTempLadder(r) {
+    const container = document.getElementById('ct-ladder-container');
+    const points = [];
+    if (r.d.t_wet !== null) points.push({ label: `濕球 ${fmt(r.d.t_wet, 1)}°C`, val: r.d.t_wet, color: '#4A90E2', pos: 'bottom' });
+    if (r.d.t_out !== null) points.push({ label: `出水 ${fmt(r.d.t_out, 1)}°C`, val: r.d.t_out, color: r.wetBulbValid ? '#00FF00' : '#FF5252', pos: 'top' });
+    if (r.d.t_basin !== null) points.push({ label: `水槽 ${fmt(r.d.t_basin, 1)}°C`, val: r.d.t_basin, color: '#FFD54F', pos: 'bottom' });
+    if (r.d.t_in !== null) points.push({ label: `進水 ${fmt(r.d.t_in, 1)}°C`, val: r.d.t_in, color: r.tempOrderValid ? '#FF9800' : '#FF5252', pos: 'top' });
+
+    if (points.length < 2) {
+        container.innerHTML = '';
+        return;
+    }
+
+    const vals = points.map(p => p.val);
+    let minV = Math.min(...vals);
+    let maxV = Math.max(...vals);
+    const span = Math.max(maxV - minV, 2.0);
+    minV -= span * 0.12;
+    maxV += span * 0.12;
+    const pct = (v) => ((v - minV) / (maxV - minV)) * 100;
+
+    let segsHtml = '';
+    if (r.d.t_wet !== null && r.d.t_out !== null) {
+        const left = Math.min(pct(r.d.t_wet), pct(r.d.t_out));
+        const width = Math.abs(pct(r.d.t_out) - pct(r.d.t_wet));
+        const cls = r.wetBulbValid ? 'seg-approach' : 'seg-error';
+        segsHtml += `<div class="ladder-seg ${cls}" style="left:${left}%; width:${width}%;"></div>`;
+    }
+    if (r.d.t_out !== null && r.d.t_in !== null) {
+        const left = Math.min(pct(r.d.t_out), pct(r.d.t_in));
+        const width = Math.abs(pct(r.d.t_in) - pct(r.d.t_out));
+        const cls = r.tempOrderValid ? 'seg-range' : 'seg-error';
+        segsHtml += `<div class="ladder-seg ${cls}" style="left:${left}%; width:${width}%;"></div>`;
+    }
+
+    let pinsHtml = '';
+    points.forEach(p => {
+        const left = Math.min(94, Math.max(6, pct(p.val)));
+        pinsHtml += `
+            <div class="pin-dot" style="left:${pct(p.val)}%; background:${p.color};"></div>
+            <div class="ladder-pin ${p.pos}" style="left:${left}%;">
+                <span class="pin-tag" style="color:${p.color}; border-color:${p.color};">${p.label}</span>
+            </div>`;
+    });
+
+    const statusTag = (r.tempOrderValid && r.wetBulbValid)
+        ? '<span style="color:var(--valid);">順序正常（濕球 ≤ 出水 < 進水）</span>'
+        : '<span style="color:var(--error);">溫度順序異常（紅色警示段）</span>';
+
+    container.innerHTML = `
+        <div class="ladder-box">
+            <div class="ladder-header">
+                <span>📏 溫度階梯分佈圖</span>
+                <span style="font-size:0.78rem;">${statusTag}</span>
+            </div>
+            <div class="ladder-track-wrap">
+                <div class="ladder-track"></div>
+                ${segsHtml}
+                ${pinsHtml}
+            </div>
+            <div class="ladder-legend">
+                <span><i class="legend-swatch" style="background:var(--primary);"></i>趨近溫度段 (Approach)</span>
+                <span><i class="legend-swatch" style="background:var(--valid);"></i>實際降溫段 (Range)</span>
+                <span><i class="legend-swatch" style="background:var(--error);"></i>邏輯錯位段</span>
+            </div>
+        </div>`;
+}
+
+// ==================== 5. 冰水主機核心驗證引擎 (#50) ====================
+function runChillerValidation(scrollToResult) {
+    saveChillerDraft();
+    clearAllFieldStates(['fg-ch_np_rt', 'fg-ch_np_kw', 'fg-ch_flow', 'fg-ch_meas_kw', 'fg-ch_t_in', 'fg-ch_t_out']);
+
+    const d = {
+        side: chillerSide,
+        rated_rt: numVal('ch_np_rt'),
+        rated_kw_val: numVal('ch_np_kw'),
+        rated_kw_unit: strVal('ch_np_unit') || 'kW',
+        flow_meas: numVal('ch_flow'),
+        meas_kw: numVal('ch_meas_kw'),
+        t_in: numVal('ch_t_in'),
+        t_out: numVal('ch_t_out')
+    };
+
+    const ratedKw = toKw(d.rated_kw_val, d.rated_kw_unit);
+    const alerts = [];
+    const metrics = { flow: [], perf: [], eff: [] };
+
+    let theoFlow = null, flowRatio = null, ratedKwPerRt = null, ratedCop = null;
+    if (d.rated_rt !== null && d.rated_rt > 0 && ratedKw !== null && ratedKw > 0) {
+        if (d.side === 'chilled') {
+            theoFlow = (d.rated_rt * CONST.KCAL_PER_USRT) / (60.0 * config.design_dt);
+        } else {
+            theoFlow = ((d.rated_rt * CONST.KCAL_PER_USRT) + (ratedKw * CONST.KCAL_PER_KW)) / (60.0 * config.design_dt);
+        }
+        ratedKwPerRt = ratedKw / d.rated_rt;
+        ratedCop = (d.rated_rt * CONST.KW_PER_USRT) / ratedKw;
+
+        metrics.flow.push({
+            name: d.side === 'chilled' ? '理論冰水流量' : '理論冷卻水流量（精確排熱法）',
+            sub: d.side === 'chilled'
+                ? `(額定 ${d.rated_rt} USRT × 3024) ÷ (60 × 設計ΔT ${config.design_dt}°C)`
+                : `((額定 ${d.rated_rt} USRT × 3024) + (額定 ${fmt(ratedKw, 2)} kW × 860)) ÷ (60 × ${config.design_dt}°C)`,
+            valHtml: `${fmt(theoFlow, 1)} LPM`,
+            valClass: '',
+            ref: `合理範圍 ±${config.chiller_flow_tol}%`
+        });
+
+        if (d.flow_meas !== null && d.flow_meas > 0) {
+            flowRatio = (d.flow_meas / theoFlow) * 100.0;
+            const low = 100 - config.chiller_flow_tol;
+            const high = 100 + config.chiller_flow_tol;
+            const ok = flowRatio >= low && flowRatio <= high;
+            if (!ok) {
+                alerts.push({
+                    level: 'error',
+                    title: '主機實測水流量超出合理誤差',
+                    compare: `實測 ${fmt(d.flow_meas, 1)} LPM vs. 理論 ${fmt(theoFlow, 1)} LPM（比值 ${fmt(flowRatio, 1)}%，門檻 ${low}%~${high}%）`,
+                    action: '檢查超音波流量計管徑／壁厚設定、水路平衡閥開度與泵浦頻率。'
+                });
+                setFieldState('fg-ch_flow', 'error', `超出 ±${config.chiller_flow_tol}%`);
+            }
+            metrics.flow.push({
+                name: '主機流量比值',
+                sub: '實測流量佔理論流量的百分比',
+                valHtml: `${fmt(flowRatio, 1)} % ${ok ? '<span class="badge badge-valid">合理</span>' : '<span class="badge badge-error">異常</span>'}`,
+                valClass: ok ? 'val-valid' : 'val-error',
+                ref: `合理區間 ${low}% ~ ${high}%`
+            });
+        }
+    }
+
+    let powerLoadRatio = null;
+    if (ratedKw !== null && ratedKw > 0 && d.meas_kw !== null) {
+        powerLoadRatio = (d.meas_kw / ratedKw) * 100.0;
+        const ok = powerLoadRatio <= config.chiller_max_power;
+        if (!ok) {
+            alerts.push({
+                level: 'error',
+                title: `主機實測耗電超出上限（> ${config.chiller_max_power}%）`,
+                compare: `實測 ${fmt(d.meas_kw, 2)} kW vs. 額定 ${fmt(ratedKw, 2)} kW（負載率 ${fmt(powerLoadRatio, 1)}%）`,
+                action: '檢查電表／勾表倍率設定、冷凝散熱壓力與主機銘牌規格。'
+            });
+            setFieldState('fg-ch_meas_kw', 'error', `超出 ${config.chiller_max_power}%`);
+        }
+        metrics.perf.push({
+            name: '主機電力負載率（Power Load Ratio）',
+            sub: `實測 ${fmt(d.meas_kw, 2)} kW ÷ 額定 ${fmt(ratedKw, 2)} kW`,
+            valHtml: `${fmt(powerLoadRatio, 1)} % ${ok ? '<span class="badge badge-valid">合理</span>' : '<span class="badge badge-error">過載</span>'}`,
+            valClass: ok ? 'val-valid' : 'val-error',
+            ref: `上限 ≤ ${config.chiller_max_power}%`
+        });
+    }
+
+    let dt = null, dtValid = true, measRt = null, coolingLoadRatio = null, measKwPerRt = null, measCop = null;
+    if (d.t_in !== null && d.t_out !== null) {
+        dt = d.side === 'chilled' ? (d.t_in - d.t_out) : (d.t_out - d.t_in);
+        dtValid = dt > 0;
+        if (!dtValid) {
+            alerts.push({
+                level: 'error',
+                title: '主機進出水溫差方向異常',
+                compare: `計算溫差 ${fmt(dt, 2)}°C（進水 ${fmt(d.t_in, 1)}°C、出水 ${fmt(d.t_out, 1)}°C）`,
+                action: d.side === 'chilled' ? '冰水側須為進水溫 > 出水溫，請核對是否填反或切換至冷卻水側。' : '冷卻水側須為出水溫 > 進水溫，請核對是否填反或切換至冰水側。'
+            });
+            setFieldState('fg-ch_t_in', 'error', '溫差方向異常');
+            setFieldState('fg-ch_t_out', 'error', '溫差方向異常');
+        }
+        metrics.perf.push({
+            name: d.side === 'chilled' ? '實測冰水溫差 (ΔT)' : '實測冷卻水溫差 (ΔT)',
+            sub: d.side === 'chilled' ? '進水溫 − 出水溫' : '出水溫 − 進水溫',
+            valHtml: dtValid ? `${fmt(dt, 2)} °C` : `${fmt(dt, 2)} °C ｜ 無效（進出水溫度反轉）`,
+            valClass: dtValid ? '' : 'val-error',
+            ref: `設計基準 ${fmt(config.design_dt, 1)}°C`
+        });
+
+        if (d.flow_meas !== null && d.flow_meas > 0) {
+            const rawRt = (d.flow_meas * dt * 60.0) / CONST.KCAL_PER_USRT;
+            let rtSub = '';
+            if (d.side === 'chilled') {
+                measRt = rawRt;
+                rtSub = '(實測冰水流量 × ΔT × 60) ÷ 3024';
+            } else {
+                const deduct = (d.meas_kw !== null && d.meas_kw > 0) ? (d.meas_kw / CONST.KW_PER_USRT) : 0;
+                measRt = rawRt - deduct;
+                rtSub = deduct > 0
+                    ? `已扣減壓縮機耗電熱量：((流量×ΔT×60)÷3024) − (${fmt(d.meas_kw, 2)}÷3.516)`
+                    : '未填實測主機耗電，尚未扣減壓縮機發熱量';
+            }
+
+            metrics.perf.push({
+                name: '實測主機冷凍能力（Measured USRT）',
+                sub: rtSub,
+                valHtml: dtValid ? `${fmt(measRt, 2)} USRT` : `${fmt(measRt, 2)} USRT ｜ 無效（溫度反轉）`,
+                valClass: dtValid ? '' : 'val-error',
+                ref: d.rated_rt ? `額定能力 ${d.rated_rt} USRT` : '1 USRT = 3024 kcal/h'
+            });
+
+            if (d.rated_rt && d.rated_rt > 0) {
+                coolingLoadRatio = (measRt / d.rated_rt) * 100.0;
+                metrics.perf.push({
+                    name: '冷凍能力負載率（Cooling Load Ratio）',
+                    sub: '實測 USRT ÷ 額定 USRT',
+                    valHtml: dtValid ? `${fmt(coolingLoadRatio, 1)} %` : `${fmt(coolingLoadRatio, 1)} % ｜ 無效`,
+                    valClass: dtValid ? '' : 'val-error',
+                    ref: '反映當下空調實際負荷比例'
+                });
+            }
+
+            if (d.meas_kw !== null && d.meas_kw > 0) {
+                if (dtValid && measRt > 0) {
+                    measKwPerRt = d.meas_kw / measRt;
+                    measCop = (measRt * CONST.KW_PER_USRT) / d.meas_kw;
+                    metrics.eff.push({
+                        name: '實測主機能效（Measured kW/RT）',
+                        sub: '每產生 1 USRT 冷凍能力所耗電量（越小越省電）',
+                        valHtml: `${fmt(measKwPerRt, 3)} kW/RT`,
+                        valClass: '',
+                        ref: ratedKwPerRt ? `額定 ${fmt(ratedKwPerRt, 3)} kW/RT` : ''
+                    });
+                    metrics.eff.push({
+                        name: '實測性能係數（Measured COP）',
+                        sub: '(實測 USRT × 3.516) ÷ 實測 kW（越大越省電）',
+                        valHtml: `${fmt(measCop, 2)}`,
+                        valClass: 'val-valid',
+                        ref: ratedCop ? `額定 COP ${fmt(ratedCop, 2)}` : ''
+                    });
+                } else {
+                    metrics.eff.push({
+                        name: '實測主機能效（kW/RT）與 COP',
+                        sub: '實測冷凍噸須大於 0 方具能效意義',
+                        valHtml: '無法計算 ｜ 無效（實測冷凍噸 ≤ 0）',
+                        valClass: 'val-error',
+                        ref: ratedCop ? `額定 COP ${fmt(ratedCop, 2)}` : ''
+                    });
+                }
+            }
+        }
+    }
+
+    if (ratedKwPerRt !== null && ratedCop !== null) {
+        metrics.eff.push({
+            name: '額定主機能效與 COP（Rated）',
+            sub: '依主機銘牌規格計算之設計能效基準',
+            valHtml: `${fmt(ratedKwPerRt, 3)} kW/RT ｜ COP ${fmt(ratedCop, 2)}`,
+            valClass: '',
+            ref: '供與實測能效對照衰減幅度'
+        });
+    }
+
+    lastChillerResult = {
+        d, ratedKw, theoFlow, flowRatio, powerLoadRatio, dt, dtValid, measRt,
+        coolingLoadRatio, ratedKwPerRt, ratedCop, measKwPerRt, measCop, alerts, metrics
+    };
+
+    renderChillerResult(lastChillerResult);
+    if (scrollToResult) {
+        document.getElementById('chiller-result-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+}
+
+function renderChillerResult(r) {
+    document.getElementById('chiller-result-card').style.display = 'block';
+    const banner = document.getElementById('ch-summary-banner');
+    banner.className = 'summary-banner';
+    if (r.alerts.length > 0) {
+        banner.classList.add('summary-error');
+        banner.textContent = `❌ 主機檢核發現 ${r.alerts.length} 項異常，請依下方指引複核。`;
+    } else {
+        banner.classList.add('summary-valid');
+        banner.textContent = '✅ 主機量測數據通過驗證：流量與耗電皆落於合理容許範圍內。';
+    }
+
+    const alertsEl = document.getElementById('ch-alerts-list');
+    alertsEl.innerHTML = r.alerts.length === 0
+        ? `<div class="diag-card diag-valid"><div class="diag-title">✅ 主機數據檢核通過</div><div class="diag-line"><span class="diag-label">說明：</span>水流量誤差與電力負載率皆符合規範。</div></div>`
+        : r.alerts.map(a => `
+            <div class="diag-card diag-${a.level}">
+                <div class="diag-title">❌ ${a.title}</div>
+                <div class="diag-line"><span class="diag-label">數據對照：</span>${a.compare}</div>
+                <div class="diag-line"><span class="diag-label">現場排查：</span>${a.action}</div>
+            </div>`).join('');
+
+    const mEl = document.getElementById('ch-metrics-list');
+    mEl.innerHTML = '';
+    [
+        ['💧 理論與實測水流量', r.metrics.flow],
+        ['🔥 實測冷凍能力與負載率', r.metrics.perf],
+        ['⚡ 主機能效（kW/RT 與 COP）', r.metrics.eff]
+    ].forEach(([title, list]) => {
+        if (!list.length) return;
+        mEl.innerHTML += `<div class="metric-group-title">${title}</div>`;
+        list.forEach(item => {
+            mEl.innerHTML += `
+                <div class="metric-row">
+                    <div class="metric-left">
+                        <div class="metric-name">${item.name}</div>
+                        <div class="metric-sub">${item.sub}</div>
+                    </div>
+                    <div class="metric-right">
+                        <div class="metric-val ${item.valClass}">${item.valHtml}</div>
+                        <div class="metric-ref">${item.ref}</div>
+                    </div>
+                </div>`;
+        });
+    });
+}
+
+// ==================== 6. 全套公式＋即時數值帶入 Modal (#43) ====================
+function openFormulaModal() {
+    syncConfigUI(null);
+    renderFormulaModalBody();
+    document.getElementById('formulaModal').classList.add('open');
+}
+
+function closeFormulaModal() {
+    document.getElementById('formulaModal').classList.remove('open');
+}
+
+window.addEventListener('click', (e) => {
+    if (e.target === document.getElementById('formulaModal')) closeFormulaModal();
+});
+
+function renderFormulaModalBody() {
+    const r = lastTowerResult;
+    const c = lastChillerResult;
+
+    const liveFlowA = (r && r.d.flow_mode === 'tower_rt' && r.estFlow !== null)
+        ? `本次帶入：${r.d.tower_rt} RT × ${r.d.tower_count}台 × ${config.lpm_per_rt} = ${fmt(r.estFlow, 1)} LPM` : '（尚未以模式 A 計算）';
+    const liveFlowB = (r && r.d.flow_mode === 'chiller_heat' && r.estFlow !== null)
+        ? `本次帶入：((${r.d.ch_rated_rt}×3024) + (${r.d.ch_rated_kw}×860)) × ${r.d.tower_count} ÷ (60×${config.design_dt}) = ${fmt(r.estFlow, 1)} LPM` : '（尚未以模式 B 計算）';
+    const liveRange = (r && r.coolingRange !== null)
+        ? `本次帶入：${fmt(r.d.t_in, 1)} − ${fmt(r.d.t_out, 1)} = ${fmt(r.coolingRange, 2)} °C` : '（請先執行冷卻水塔驗證）';
+    const liveApproach = (r && r.approach !== null)
+        ? `本次帶入：${fmt(r.d.t_out, 1)} − ${fmt(r.d.t_wet, 1)} = ${fmt(r.approach, 2)} °C` : '（請先執行冷卻水塔驗證）';
+    const liveEff = (r && r.effectiveness !== null)
+        ? `本次帶入：(${fmt(r.d.t_in, 1)} − ${fmt(r.d.t_out, 1)}) ÷ (${fmt(r.d.t_in, 1)} − ${fmt(r.d.t_wet, 1)}) × 100% = ${fmt(r.effectiveness, 1)} %` : '（請先執行冷卻水塔驗證）';
+    const liveHeat = (r && r.qKcalHr !== null)
+        ? `本次帶入：${fmt(r.d.flow_meas, 1)} × ${fmt(r.coolingRange, 2)} × 60 = ${fmt(r.qKcalHr, 0)} kcal/h = ${fmt(r.qKw, 2)} kW ｜ ÷ ${config.ct_kcal_per_rt} = ${fmt(r.measCtRt, 2)} CT-RT` : '（請先填入流量與進出水溫）';
+    const liveUsrt = (r && r.measUsrt !== null)
+        ? (r.usrtDeducted
+            ? `本次帶入（已扣減）：(${fmt(r.qKcalHr, 0)} ÷ 3024) − (${fmt(r.d.chiller_meas_kw, 2)} ÷ 3.516) = ${fmt(r.measUsrt, 2)} USRT`
+            : `本次帶入（未扣減）：${fmt(r.qKcalHr, 0)} ÷ 3024 = ${fmt(r.measUsrt, 2)} USRT`)
+        : '（請先填入流量與進出水溫）';
+    const liveLoad = (r && (r.motorLoad !== null || r.fanLoad !== null))
+        ? `本次帶入：水泵 ${r.motorLoad !== null ? `${fmt(r.totalPumpKw, 2)}÷${fmt(r.totalRatedPumpKw, 2)}=${fmt(r.motorLoad, 1)}%` : '--'} ｜ 風扇 ${r.fanLoad !== null ? `${fmt(r.totalFanKw, 2)}÷${fmt(r.totalRatedFanKw, 2)}=${fmt(r.fanLoad, 1)}%` : '--'}`
+        : '（請先填入銘牌與實測耗電）';
+    const liveKwRt = (r && (r.pumpKwPerRt !== null || r.fanKwPerRt !== null))
+        ? `本次帶入：水泵 ${fmt(r.pumpKwPerRt, 3)} ｜ 風扇 ${fmt(r.fanKwPerRt, 3)} ｜ 合計 ${fmt(r.totalKwPerRt, 3)} kW/RT`
+        : '（需有效實測 CT-RT 與耗電）';
+    const livePumpEff = (r && r.pumpEff !== null)
+        ? `本次帶入：Pw = (${fmt(r.d.flow_meas, 1)} × ${fmt(r.headM, 2)} × 9.81) ÷ 60000 = ${fmt(r.pwKw, 2)} kW → η = ${fmt(r.pwKw, 2)} ÷ ${fmt(r.totalPumpKw, 2)} × 100% = ${fmt(r.pumpEff, 1)}%`
+        : '（選填水泵揚程或壓差後自動顯示）';
+
+    const liveChFlow = (c && c.theoFlow !== null)
+        ? `本次帶入（${c.d.side === 'chilled' ? '冰水側' : '冷卻水側'}）：理論 ${fmt(c.theoFlow, 1)} LPM ｜ 實測比值 ${fmt(c.flowRatio, 1)}%`
+        : '（請於「冰水主機」頁籤執行驗證）';
+    const liveChRt = (c && c.measRt !== null)
+        ? `本次帶入：實測溫差 ${fmt(c.dt, 2)}°C → 實測 ${fmt(c.measRt, 2)} USRT（負載率 ${fmt(c.coolingLoadRatio, 1)}%）`
+        : '（請於「冰水主機」頁籤執行驗證）';
+    const liveChEff = (c && c.measCop !== null)
+        ? `本次帶入：實測 ${fmt(c.measKwPerRt, 3)} kW/RT、COP ${fmt(c.measCop, 2)} ｜ 額定 ${fmt(c.ratedKwPerRt, 3)} kW/RT、COP ${fmt(c.ratedCop, 2)}`
+        : '（請於「冰水主機」頁籤執行驗證）';
+
+    document.getElementById('modal-formulas-body').innerHTML = `
+        <div class="metric-group-title">🌊 一、冷卻水塔檢核公式（全項目）</div>
+
+        <div class="formula-item">
+            <div class="formula-item-title">1. 標準循環總水量（雙模式）</div>
+            <div class="formula-code">模式 A：單台水塔 RT × 運轉台數 × ${config.lpm_per_rt} (LPM/RT)</div>
+            <div class="formula-live">${liveFlowA}</div>
+            <div class="formula-code" style="margin-top:6px;">模式 B：((額定 USRT × 3024) + (額定 kW × 860)) × 台數 ÷ (60 × ${config.design_dt})</div>
+            <div class="formula-live">${liveFlowB}</div>
+        </div>
+
+        <div class="formula-item">
+            <div class="formula-item-title">2. 實際降溫幅度（冷卻溫差 Range）</div>
+            <div class="formula-code">Range (°C) = 進水管溫度 − 出水管溫度</div>
+            <div class="formula-live">${liveRange}</div>
+        </div>
+
+        <div class="formula-item">
+            <div class="formula-item-title">3. 水塔趨近溫度（Approach）</div>
+            <div class="formula-code">Approach (°C) = 出水管溫度 − 外氣濕球溫度</div>
+            <div class="formula-live">${liveApproach}</div>
+        </div>
+
+        <div class="formula-item">
+            <div class="formula-item-title">4. 水塔近似效率（Effectiveness）</div>
+            <div class="formula-code">Effectiveness (%) = (進水溫 − 出水溫) ÷ (進水溫 − 外氣濕球溫) × 100%</div>
+            <div class="formula-live">${liveEff}</div>
+        </div>
+
+        <div class="formula-item">
+            <div class="formula-item-title">5. 實測排熱量（kcal/h、kW）與實測水塔排熱噸（CT-RT）</div>
+            <div class="formula-code">排熱(kcal/h) = 實測流量(LPM) × ΔT × 60 ｜ 排熱(kW) = 排熱(kcal/h) ÷ 860</div>
+            <div class="formula-code">實測 CT-RT = 實測排熱(kcal/h) ÷ ${config.ct_kcal_per_rt} ｜ 散熱負載率 = 實測排熱 ÷ 總設計排熱 × 100%</div>
+            <div class="formula-live">${liveHeat}</div>
+        </div>
+
+        <div class="formula-item">
+            <div class="formula-item-title">6. 反推冰水主機冷凍噸（USRT：區分有無扣減壓縮機熱量）</div>
+            <div class="formula-code">已扣減壓縮機熱量：USRT = (實測排熱 kcal/h ÷ 3024) − (實測主機總耗電 kW ÷ 3.516)</div>
+            <div class="formula-code">未扣減壓縮機熱量：USRT = 實測排熱 kcal/h ÷ 3024</div>
+            <div class="formula-live">${liveUsrt}</div>
+        </div>
+
+        <div class="formula-item">
+            <div class="formula-item-title">7. 多台並聯功率彙總、HP 換算與馬達負載率</div>
+            <div class="formula-code">銘牌轉 kW：HP × ${config.hp_to_kw} ｜ 單台實測模式總耗電 = 單台實測 kW × 運轉台數</div>
+            <div class="formula-code">負載率 (%) = 總實測耗電 kW ÷ (單台額定 kW × 運轉台數) × 100%</div>
+            <div class="formula-live">${liveLoad}</div>
+        </div>
+
+        <div class="formula-item">
+            <div class="formula-item-title">8. 散熱側耗能績效指標（kW/RT）</div>
+            <div class="formula-code">水泵 kW/RT = 水泵總 kW ÷ 實測 CT-RT ｜ 風扇 kW/RT = 風扇總 kW ÷ 實測 CT-RT</div>
+            <div class="formula-live">${liveKwRt}</div>
+        </div>
+
+        <div class="formula-item">
+            <div class="formula-item-title">9. 水泵綜合水力效率（Wire-to-Water Efficiency）</div>
+            <div class="formula-code">有效水功率 Pw (kW) = (實測總流量 LPM × 揚程 H m × 9.81) ÷ 60000</div>
+            <div class="formula-code">水泵綜合效率 η (%) = (Pw ÷ 水泵總實測耗電 kW) × 100%</div>
+            <div class="formula-live">${livePumpEff}</div>
+        </div>
+
+        <div class="metric-group-title">❄️ 二、冰水主機檢核公式（全項目）</div>
+
+        <div class="formula-item">
+            <div class="formula-item-title">10. 主機理論循環流量（容許誤差 ±${config.chiller_flow_tol}%）</div>
+            <div class="formula-code">冰水側：(額定 USRT × 3024) ÷ (60 × ${config.design_dt})</div>
+            <div class="formula-code">冷卻水側（精確排熱，無 1.25 近似係數）：((額定 USRT × 3024) + (額定 kW × 860)) ÷ (60 × ${config.design_dt})</div>
+            <div class="formula-live">${liveChFlow}</div>
+        </div>
+
+        <div class="formula-item">
+            <div class="formula-item-title">11. 主機實測冷凍噸（Measured USRT）與雙負載率</div>
+            <div class="formula-code">冰水側：(實測流量 × (進水溫 − 出水溫) × 60) ÷ 3024</div>
+            <div class="formula-code">冷卻水側（已扣減壓縮機熱量）：((實測流量 × (出水溫 − 進水溫) × 60) ÷ 3024) − (實測 kW ÷ 3.516)</div>
+            <div class="formula-code">電力負載率 = 實測 kW ÷ 額定 kW (≤ ${config.chiller_max_power}%) ｜ 冷凍負載率 = 實測 RT ÷ 額定 RT</div>
+            <div class="formula-live">${liveChRt}</div>
+        </div>
+
+        <div class="formula-item">
+            <div class="formula-item-title">12. 主機能效（kW/RT）與性能係數（COP）</div>
+            <div class="formula-code">能效 (kW/RT) = 耗電 kW ÷ 冷凍能力 USRT ｜ COP = (冷凍能力 USRT × 3.516) ÷ 耗電 kW</div>
+            <div class="formula-live">${liveChEff}</div>
+        </div>
+    `;
+}
+
+// ==================== 7. 現場備註、一鍵複製回報與測試案例 (#25, #26, #28, #30, #31) ====================
+function appendNote(textareaId, tagText) {
+    const el = document.getElementById(textareaId);
+    const cur = el.value.trim();
+    if (cur.includes(tagText)) return;
+    el.value = cur ? `${cur}、${tagText}` : tagText;
+    saveTowerDraft();
+}
+
+function copyTextWithToast(text, toastId) {
+    navigator.clipboard.writeText(text).then(() => {
+        const t = document.getElementById(toastId);
+        t.style.display = 'inline';
+        setTimeout(() => { t.style.display = 'none'; }, 2500);
+    }).catch(() => {
+        prompt('請手動複製下方報告文字：', text);
+    });
+}
+
+function copyTowerReport() {
+    if (!lastTowerResult) return;
+    const r = lastTowerResult;
+    const now = new Date().toLocaleString('zh-TW', { hour12: false });
+    const site = strVal('ct_site_name') || '未填案場';
+    const inspector = strVal('ct_inspector') || '未填人員';
+    const notes = strVal('ct_notes') || '無';
+
+    const lines = [
+        '【冷卻水塔現場查核報告】',
+        `時間：${now} ｜ 案場：${site} ｜ 人員：${inspector}`,
+        `基準設定：1 CT-RT=${config.ct_kcal_per_rt} kcal/h、${config.lpm_per_rt} LPM/RT、1 HP=${config.hp_to_kw} kW`,
+        `運轉台數：水塔/主機 ${r.d.tower_count}台、水泵 ${r.d.pump_count}台、風扇 ${r.d.fan_count}台（${r.d.power_mode === 'single' ? '單台實測×台數' : '總盤實測'}）`,
+        '--- 量測數據 ---',
+        `進水 ${fmt(r.d.t_in, 1)}°C ｜ 出水 ${fmt(r.d.t_out, 1)}°C ｜ 水槽 ${fmt(r.d.t_basin, 1)}°C ｜ 外氣濕球 ${fmt(r.d.t_wet, 1)}°C`,
+        `總流量 ${fmt(r.d.flow_meas, 1)} LPM ｜ 水泵總耗電 ${fmt(r.totalPumpKw, 2)} kW ｜ 風扇總耗電 ${fmt(r.totalFanKw, 2)} kW`,
+        '--- 效能指標 ---',
+        `實際降溫幅度：${r.coolingRange !== null ? fmt(r.coolingRange, 2) + '°C' : '--'}`,
+        `趨近溫度：${r.approach !== null ? fmt(r.approach, 2) + '°C' : '--'} ｜ 近似效率：${r.effectiveness !== null ? fmt(r.effectiveness, 1) + '%' : '--'}`,
+        `實測排熱：${r.qKw !== null ? `${fmt(r.qKw, 2)} kW / ${fmt(r.measCtRt, 2)} CT-RT` : '--'}`,
+        `反推主機 USRT：${r.measUsrt !== null ? `${fmt(r.measUsrt, 2)} USRT（${r.usrtDeducted ? '已扣減壓縮機耗電熱量' : '未扣減壓縮機耗電熱量'}）` : '--'}`,
+        `流量比值：${r.flowRatio !== null ? fmt(r.flowRatio, 1) + '%' : '--'} ｜ 水泵負載：${r.motorLoad !== null ? fmt(r.motorLoad, 1) + '%' : '--'} ｜ 風扇負載：${r.fanLoad !== null ? fmt(r.fanLoad, 1) + '%' : '--'}`,
+        `耗能指標：水泵 ${fmt(r.pumpKwPerRt, 3)} / 風扇 ${fmt(r.fanKwPerRt, 3)} / 合計 ${fmt(r.totalKwPerRt, 3)} kW/RT` + (r.pumpEff !== null ? ` ｜ 水泵效率 ${fmt(r.pumpEff, 1)}%` : ''),
+        '--- 診斷結果 ---',
+        ...(r.alerts.length ? r.alerts.map(a => `${a.level === 'error' ? '[錯誤]' : '[警告]'} ${a.title}：${a.compare} → ${a.action}`) : ['[通過] 所有量測數據符合設計與熱力學合理性']),
+        `現場備註：${notes}`
+    ];
+    copyTextWithToast(lines.join('\n'), 'ct-copy-toast');
+}
+
+function copyChillerReport() {
+    if (!lastChillerResult) return;
+    const r = lastChillerResult;
+    const now = new Date().toLocaleString('zh-TW', { hour12: false });
+    const lines = [
+        '【冰水主機現場查核報告】',
+        `時間：${now} ｜ 量測側：${r.d.side === 'chilled' ? '冰水側' : '冷卻水側（已扣減壓縮機熱量）'}`,
+        `額定規格：${fmt(r.d.rated_rt, 1)} USRT ｜ ${fmt(r.ratedKw, 2)} kW（額定 ${fmt(r.ratedKwPerRt, 3)} kW/RT、COP ${fmt(r.ratedCop, 2)}）`,
+        `量測數據：流量 ${fmt(r.d.flow_meas, 1)} LPM ｜ 耗電 ${fmt(r.d.meas_kw, 2)} kW ｜ 進水 ${fmt(r.d.t_in, 1)}°C ｜ 出水 ${fmt(r.d.t_out, 1)}°C`,
+        `驗證指標：理論流量 ${fmt(r.theoFlow, 1)} LPM（比值 ${fmt(r.flowRatio, 1)}%）｜ 電力負載 ${fmt(r.powerLoadRatio, 1)}%`,
+        `實測效能：${fmt(r.measRt, 2)} USRT（負荷率 ${fmt(r.coolingLoadRatio, 1)}%）｜ ${fmt(r.measKwPerRt, 3)} kW/RT ｜ COP ${fmt(r.measCop, 2)}`,
+        `診斷結果：${r.alerts.length ? r.alerts.map(a => `[異常] ${a.title}(${a.compare})`).join('；') : '[通過] 數據合理'}`,
+        `現場備註：${strVal('ch_notes') || '無'}`
+    ];
+    copyTextWithToast(lines.join('\n'), 'ch-copy-toast');
+}
+
+function applyTowerPreset(num) {
+    if (!num) return;
+    const presets = {
+        '1': { flow_mode: 'tower_rt', power_mode: 'single', tower_count: 1, pump_count: 1, fan_count: 1, tower_rt: 100, motor_np_val: 7.5, motor_np_unit: 'kW', fan_np_val: 3.7, fan_np_unit: 'kW', flow_meas: 1220, pump_kw_meas: 5.8, fan_kw_meas: 2.9, chiller_meas_kw: '', t_in: 37.0, t_out: 31.6, t_basin: 31.9, t_wet: 28.0, pump_head_val: '' },
+        '2': { flow_mode: 'tower_rt', power_mode: 'single', tower_count: 1, pump_count: 1, fan_count: 1, tower_rt: 150, motor_np_val: 11.0, motor_np_unit: 'kW', fan_np_val: 5.5, fan_np_unit: 'kW', flow_meas: 1260, pump_kw_meas: 2.8, fan_kw_meas: 4.4, chiller_meas_kw: '', t_in: 38.5, t_out: 33.0, t_basin: 33.4, t_wet: 27.5, pump_head_val: '' },
+        '3': { flow_mode: 'tower_rt', power_mode: 'single', tower_count: 1, pump_count: 1, fan_count: 1, tower_rt: 200, motor_np_val: 15.0, motor_np_unit: 'kW', fan_np_val: 7.5, fan_np_unit: 'kW', flow_meas: 3000, pump_kw_meas: 16.5, fan_kw_meas: 8.1, chiller_meas_kw: '', t_in: 35.0, t_out: 31.8, t_basin: 32.2, t_wet: 27.0, pump_head_val: '' },
+        '4': { flow_mode: 'tower_rt', power_mode: 'single', tower_count: 1, pump_count: 1, fan_count: 1, tower_rt: 80, motor_np_val: 5.5, motor_np_unit: 'kW', fan_np_val: 2.2, fan_np_unit: 'kW', flow_meas: 950, pump_kw_meas: 4.4, fan_kw_meas: 1.8, chiller_meas_kw: '', t_in: 36.0, t_out: 29.0, t_basin: 31.2, t_wet: 29.8, pump_head_val: '' },
+        '5': { flow_mode: 'tower_rt', power_mode: 'single', tower_count: 1, pump_count: 1, fan_count: 1, tower_rt: 120, motor_np_val: 7.5, motor_np_unit: 'kW', fan_np_val: 3.7, fan_np_unit: 'kW', flow_meas: 1152, pump_kw_meas: 7.5, fan_kw_meas: 3.7, chiller_meas_kw: '', t_in: 32.0, t_out: 37.0, t_basin: 32.0, t_wet: 28.0, pump_head_val: '' },
+        '6': { flow_mode: 'chiller_heat', power_mode: 'single', tower_count: 2, pump_count: 2, fan_count: 2, ch_rated_rt: 100, ch_rated_kw: 68, motor_np_val: 10, motor_np_unit: 'HP', fan_np_val: 5, fan_np_unit: 'HP', flow_meas: 2450, pump_kw_meas: 5.8, fan_kw_meas: 2.9, chiller_meas_kw: 110, t_in: 36.8, t_out: 31.8, t_basin: 32.1, t_wet: 27.8, pump_head_val: 2.1, pump_head_unit: 'kgf/cm2' }
+    };
+    const p = presets[num];
+    if (!p) return;
+    setFlowMode(p.flow_mode);
+    setPowerMode(p.power_mode);
+    Object.entries(p).forEach(([k, v]) => {
+        const el = document.getElementById(k);
+        if (el && k !== 'flow_mode' && k !== 'power_mode') el.value = v;
+    });
+    refreshUnitPreviews();
+    runTowerValidation(true);
+}
+
+function applyChillerPreset(num) {
+    if (!num) return;
+    const presets = {
+        '1': { side: 'chilled', ch_np_rt: 200, ch_np_kw: 135, ch_np_unit: 'kW', ch_flow: 2040, ch_meas_kw: 108, ch_t_in: 11.8, ch_t_out: 7.2 },
+        '2': { side: 'cooling', ch_np_rt: 200, ch_np_kw: 135, ch_np_unit: 'kW', ch_flow: 2420, ch_meas_kw: 115, ch_t_in: 31.5, ch_t_out: 36.2 },
+        '3': { side: 'chilled', ch_np_rt: 150, ch_np_kw: 105, ch_np_unit: 'kW', ch_flow: 1200, ch_meas_kw: 122, ch_t_in: 12.0, ch_t_out: 8.5 }
+    };
+    const p = presets[num];
+    if (!p) return;
+    setChillerSide(p.side);
+    Object.entries(p).forEach(([k, v]) => {
+        const el = document.getElementById(k);
+        if (el && k !== 'side') el.value = v;
+    });
+    refreshUnitPreviews();
+    runChillerValidation(true);
+}
+
+function clearTowerMeasured() {
+    ['flow_meas', 'pump_kw_meas', 'fan_kw_meas', 'chiller_meas_kw', 't_in', 't_out', 't_basin', 't_wet', 'pump_head_val', 'ct_notes'].forEach(id => {
+        document.getElementById(id).value = '';
+    });
+    document.getElementById('ct_preset_select').value = '';
+    document.getElementById('tower-result-card').style.display = 'none';
+    lastTowerResult = null;
+    refreshUnitPreviews();
+    saveTowerDraft();
+}
+
+function clearTowerAll() {
+    clearTowerMeasured();
+    ['tower_rt', 'ch_rated_rt', 'ch_rated_kw', 'motor_np_val', 'fan_np_val', 'ct_site_name', 'ct_inspector'].forEach(id => {
+        document.getElementById(id).value = '';
+    });
+    ['tower_count', 'pump_count', 'fan_count'].forEach(id => { document.getElementById(id).value = 1; });
+    document.getElementById('motor_np_unit').value = 'kW';
+    document.getElementById('fan_np_unit').value = 'kW';
+    document.getElementById('pump_head_unit').value = 'm';
+    refreshUnitPreviews();
+    localStorage.removeItem(KEYS.TOWER_DRAFT);
+}
+
+function clearChillerMeasured() {
+    ['ch_flow', 'ch_meas_kw', 'ch_t_in', 'ch_t_out', 'ch_notes'].forEach(id => { document.getElementById(id).value = ''; });
+    document.getElementById('ch_preset_select').value = '';
+    document.getElementById('chiller-result-card').style.display = 'none';
+    lastChillerResult = null;
+    saveChillerDraft();
+}
+
+function clearChillerAll() {
+    clearChillerMeasured();
+    ['ch_np_rt', 'ch_np_kw'].forEach(id => { document.getElementById(id).value = ''; });
+    document.getElementById('ch_np_unit').value = 'kW';
+    refreshUnitPreviews();
+    localStorage.removeItem(KEYS.CHILLER_DRAFT);
+}
+
+// ==================== 8. 草稿自動暫存 (#26) 與 PWA 註冊 (#46) ====================
+const TOWER_FIELDS = ['tower_rt', 'ch_rated_rt', 'ch_rated_kw', 'tower_count', 'pump_count', 'fan_count', 'motor_np_val', 'motor_np_unit', 'fan_np_val', 'fan_np_unit', 'flow_meas', 'pump_kw_meas', 'fan_kw_meas', 'chiller_meas_kw', 't_in', 't_out', 't_basin', 't_wet', 'pump_head_val', 'pump_head_unit', 'ct_site_name', 'ct_inspector', 'ct_notes'];
+const CHILLER_FIELDS = ['ch_np_rt', 'ch_np_kw', 'ch_np_unit', 'ch_flow', 'ch_meas_kw', 'ch_t_in', 'ch_t_out', 'ch_notes'];
+
+function saveTowerDraft() {
+    const obj = { flowMode, powerMode };
+    TOWER_FIELDS.forEach(id => { const el = document.getElementById(id); if (el) obj[id] = el.value; });
+    localStorage.setItem(KEYS.TOWER_DRAFT, JSON.stringify(obj));
+}
+
+function saveChillerDraft() {
+    const obj = { chillerSide };
+    CHILLER_FIELDS.forEach(id => { const el = document.getElementById(id); if (el) obj[id] = el.value; });
+    localStorage.setItem(KEYS.CHILLER_DRAFT, JSON.stringify(obj));
+}
+
+function loadSavedState() {
+    try {
+        const savedCfg = JSON.parse(localStorage.getItem(KEYS.CONFIG) || '{}');
+        config = { ...DEFAULT_CONFIG, ...savedCfg };
+    } catch (_) { config = { ...DEFAULT_CONFIG }; }
+    syncConfigUI(null);
+
+    try {
+        const td = JSON.parse(localStorage.getItem(KEYS.TOWER_DRAFT) || 'null');
+        if (td) {
+            TOWER_FIELDS.forEach(id => { if (td[id] !== undefined) document.getElementById(id).value = td[id]; });
+            if (td.flowMode) setFlowMode(td.flowMode);
+            if (td.powerMode) setPowerMode(td.powerMode);
+        }
+    } catch (_) {}
+
+    try {
+        const cd = JSON.parse(localStorage.getItem(KEYS.CHILLER_DRAFT) || 'null');
+        if (cd) {
+            CHILLER_FIELDS.forEach(id => { if (cd[id] !== undefined) document.getElementById(id).value = cd[id]; });
+            if (cd.chillerSide) setChillerSide(cd.chillerSide);
+        }
+    } catch (_) {}
+
+    refreshUnitPreviews();
+}
+
+function updateOnlineBadge() {
+    const el = document.getElementById('net-status');
+    el.innerHTML = navigator.onLine
+        ? '<span class="dot-online"></span><span>線上同步＋離線運算就緒 ｜ v3.0</span>'
+        : '<span class="dot-offline"></span><span>目前離線模式（本機完整運算中）｜ v3.0</span>';
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    loadSavedState();
+    updateOnlineBadge();
+    window.addEventListener('online', updateOnlineBadge);
+    window.addEventListener('offline', updateOnlineBadge);
+
+    TOWER_FIELDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', saveTowerDraft);
+    });
+    CHILLER_FIELDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', saveChillerDraft);
+    });
+
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+});
 </script>
 </body>
 </html>
