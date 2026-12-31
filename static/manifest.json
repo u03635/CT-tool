@@ -1,0 +1,10 @@
+{
+  "name": "ESG HVAC 現場數據查核系統",
+  "short_name": "HVAC 查核",
+  "description": "空調冷卻水塔與冰水主機現場量測驗證工具（支援離線運算）",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#121212",
+  "orientation": "portrait"
+}
